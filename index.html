@@ -1136,12 +1136,11 @@
 
     // Paste your Stripe Payment Links from dashboard.stripe.com/payment-links
     const STRIPE_PAYMENT_LINKS = {
-      monthly: "https://buy.stripe.com/YOUR_MONTHLY_LINK",
-      "90day": "https://buy.stripe.com/YOUR_90DAY_LINK",
-      yearly: "https://buy.stripe.com/YOUR_YEARLY_LINK",
-      lifetime: "https://buy.stripe.com/YOUR_LIFETIME_LINK"
+    monthly: "https://buy.stripe.com/5kQfZbbZ61DV0L9fiA0kE02",
+    "90day": "https://buy.stripe.com/00w9AN6EMdmD79xgmE0kE03",
+    yearly: "https://buy.stripe.com/28E4gtd3aaar8dBeew0kE04",
+    lifetime: "https://buy.stripe.com/7sYaERgfm82j9hF5I00kE05"
     };
-
     // Add university domains here as schools purchase institutional licenses
     const APPROVED_UNIVERSITY_DOMAINS = ["vetdose3d.edu"];
 
@@ -2583,7 +2582,25 @@
       a.click();
       URL.revokeObjectURL(url);
     }
-
+// Handle automatic plan unlock when Stripe redirects back with ?payment=success&plan=...
+(function handleStripeReturn() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("payment") === "success") {
+    const purchasedPlan = params.get("plan");
+    const validPlans = ["monthly", "90day", "yearly", "lifetime"];
+    if (validPlans.includes(purchasedPlan)) {
+      const current = JSON.parse(localStorage.getItem("vetdose3d_user") || "null") || {
+        name: "VetDose Pro Student",
+        email: "student@vetdose3d.com",
+        provider: "stripe"
+      };
+      current.plan = purchasedPlan;
+      saveUserAccount(current);
+      window.history.replaceState({}, document.title, window.location.pathname);
+      alert("Payment confirmed! Your VetDose 3D " + purchasedPlan.toUpperCase() + " membership is now unlocked across all 7 species.");
+    }
+  }
+})();
     // Initialize UI
     renderAuthHeader();
     initHeroShowcase();
