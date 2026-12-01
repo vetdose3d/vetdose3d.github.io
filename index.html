@@ -1286,22 +1286,7 @@
       completeLogin(name, email, "google-linked");
     }
 
-    async function completeLogin(name, email, provider) {
-  const cleanEmail = (email || "").trim().toLowerCase();
-  const hashBuf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cleanEmail));
-  const emailHash = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, "0")).join("");
-
-  let assignedPlan = "free";
-  if (emailHash === OWNER_EMAIL_HASH) {
-    assignedPlan = "lifetime";
-  } else if (APPROVED_UNIVERSITY_DOMAINS.some(d => cleanEmail.endsWith("@" + d))) {
-    assignedPlan = "university";
-  }
-
-  const existing = JSON.parse(localStorage.getItem("vetdose3d_user") || "null");
-  if (existing && existing.email === cleanEmail && existing.plan && existing.plan !== "free" && assignedPlan === "free") {
-    assignedPlan = existing.plan;
-  }
+function completeLogin(name, email, provider) {
 
   const userObj = {
     name: name || cleanEmail.split("@")[0],
