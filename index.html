@@ -1286,8 +1286,6 @@
       completeLogin(name, email, "google-linked");
     }
 
-});
-
     async function completeLogin(name, email, provider) {
       const cleanEmail = (email || "").trim().toLowerCase();
       const hashBuf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cleanEmail));
