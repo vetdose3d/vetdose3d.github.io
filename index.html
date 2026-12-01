@@ -1310,30 +1310,32 @@
         plan: assignedPlan
       };
       saveUserAccount(userObj);
-      document.getElementById("authModal").classList.remove("open");
+  document.getElementById("authModal").classList.remove("open");
       renderAuthHeader();
-    }
-      const domain = (email.split("@")[1] || "").toLowerCase();
-      const existingPlan = (userAccount && userAccount.email === email) ? userAccount.plan : "free";
-      const assignedPlan = APPROVED_UNIVERSITY_DOMAINS.includes(domain) ? "university" : existingPlan;
-
-      saveUserAccount({ name, email, provider, plan: assignedPlan });
-      closeModal("authModal");
-
-      if (pendingCheckoutPlan && pendingCheckoutPlan.id !== "free") {
-        openCheckoutModal(pendingCheckoutPlan.id, pendingCheckoutPlan.title, pendingCheckoutPlan.priceLabel);
-      } else if (document.getElementById("view-lab").classList.contains("active")) {
-        renderLabSidebar();
-      }
-      }
-    function signOutAccount() {
-      saveUserAccount(null);
-      if (document.getElementById("view-lab").classList.contains("active")) {
-        appState.species = "dog";
-        loadLabSpecies("dog");
-      }
+      return;
     }
 
+    const domain = (email.split("@")[1] || "").toLowerCase();
+    const existingPlan = (userAccount && userAccount.email === email) ? userAccount.plan : "free";
+    const assignedPlan = APPROVED_UNIVERSITY_DOMAINS.includes(domain) ? "university" : existingPlan;
+
+    saveUserAccount({ name, email, provider, plan: assignedPlan });
+    closeModal("authModal");
+
+    if (pendingCheckoutPlan && pendingCheckoutPlan.id !== "free") {
+      openCheckoutModal(pendingCheckoutPlan.id, pendingCheckoutPlan.title, pendingCheckoutPlan.priceLabel);
+    } else if (document.getElementById("view-lab").classList.contains("active")) {
+      renderLabSidebar();
+    }
+  }
+
+  function signOutAccount() {
+    saveUserAccount(null);
+    if (document.getElementById("view-lab").classList.contains("active")) {
+      appState.species = "dog";
+      loadLabSpecies("dog");
+    }
+  }
     /* ============================================================================
        STRIPE MEMBERSHIP SELECTION & FEATURE GATING
        ============================================================================ */
