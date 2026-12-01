@@ -1143,7 +1143,7 @@
     };
     // Add university domains here as schools purchase institutional licenses
     const APPROVED_UNIVERSITY_DOMAINS = ["vetdose3d.edu"];
-
+    const OWNER_EMAIL_HASH = "4dc5f6abbc1cf0dae0c3acc9835a88dfd3117794ce981eb05dc081afba3c9e97";
     /* Self-contained Multi-Species Circular Rx Emblem */
     function getCleanVetLogoSVG(size, isDarkBg) {
       const outerRing = isDarkBg ? "#38bdf8" : "#4a89c8";
@@ -1286,7 +1286,33 @@
       completeLogin(name, email, "google-linked");
     }
 
-    function completeLogin(name, email, provider) {
+    async function completeLogin(name, email, provider) {
+  const cleanEmail = (email || "").trim().toLowerCase();
+  const hashBuf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cleanEmail));
+  const emailHash = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, "0")).join("");
+
+  let assignedPlan = "free";
+  if (emailHash === OWNER_EMAIL_HASH) {
+    assignedPlan = "lifetime";
+  } else if (APPROVED_UNIVERSITY_DOMAINS.some(d => cleanEmail.endsWith("@" + d))) {
+    assignedPlan = "university";
+  }
+
+  const existing = JSON.parse(localStorage.getItem("vetdose3d_user") || "null");
+  if (existing && existing.email === cleanEmail && existing.plan && existing.plan !== "free" && assignedPlan === "free") {
+    assignedPlan = existing.plan;
+  }
+
+  const userObj = {
+    name: name || cleanEmail.split("@")[0],
+    email: cleanEmail,
+    provider: provider || "email",
+    plan: assignedPlan
+  };
+  saveUserAccount(userObj);
+  document.getElementById("authModal").classList.remove("open");
+  renderAuthHeader();
+}
       const domain = (email.split("@")[1] || "").toLowerCase();
       const existingPlan = (userAccount && userAccount.email === email) ? userAccount.plan : "free";
       const assignedPlan = APPROVED_UNIVERSITY_DOMAINS.includes(domain) ? "university" : existingPlan;
