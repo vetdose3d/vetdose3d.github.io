@@ -2291,6 +2291,37 @@
       renderDrugPickerList();
     }
 
+function studySpecificDrug(idx) {
+      const paid = isPaidMember();
+      if (!paid && idx >= 5) {
+        promptUpgradeForLockedFeature("Full 210+ Medications per Species");
+        return;
+      }
+
+      if (paid) {
+        // Ensure the drug is included in the active deck and jump straight to its index
+        if (appState.customSelectedIndices && !appState.customSelectedIndices.includes(idx)) {
+          appState.customSelectedIndices.push(idx);
+        }
+        const deck = getActiveStudyDeck();
+        const targetMed = speciesDatabase[appState.species].medications[idx];
+        const posInDeck = deck.findIndex(m => m.name === targetMed.name);
+
+        if (posInDeck >= 0) {
+          appState.caseIdx = posInDeck;
+        } else {
+          appState.customSelectedIndices = [idx];
+          appState.caseIdx = 0;
+        }
+      } else {
+        appState.caseIdx = idx;
+      }
+
+      // Switch directly to the Study Tray & 3D tab
+      const trayTabBtn = document.querySelector('.lab-tab[data-tab="tray"]');
+      setLabMode("tray", trayTabBtn);
+    }
+
     function renderDrugPickerList() {
       const listEl = document.getElementById("drugPickerListContainer");
       const countEl = document.getElementById("pickerSelectedCount");
@@ -2315,13 +2346,19 @@
           const locked = !paid && !isFreeSample;
           const checked = !paid ? isFreeSample : (!appState.customSelectedIndices || appState.customSelectedIndices.includes(idx));
           return `
-            <label class="drug-pick-row" style="${locked ? 'opacity:0.65;' : ''}">
-              <input type="checkbox" ${checked ? "checked" : ""} ${locked ? "disabled" : ""} onchange="toggleDrugInCustomDeck(${idx})" />
-              <div style="flex:1;">
-                <strong style="color:#f8fafc;">${m.name} ${locked ? "🔒" : ""}</strong>
-                <div style="font-size:0.74rem; color:#94a3b8;">${m.drugClass} • Route: <span style="color:#38bdf8;">${m.route}</span></div>
-              </div>
-            </label>
+            <div class="drug-pick-row" style="${locked ? 'opacity:0.65;' : ''} justify-content:space-between;">
+              <label style="display:flex; align-items:center; gap:8px; flex:1; cursor:pointer;">
+                <input type="checkbox" ${checked ? "checked" : ""} ${locked ? "disabled" : ""} onchange="toggleDrugInCustomDeck(${idx})" />
+                <div>
+                  <strong style="color:#f8fafc;">${m.name} ${locked ? "🔒" : ""}</strong>
+                  <div style="font-size:0.74rem; color:#94a3b8;">${m.drugClass} • Route: <span style="color:#38bdf8;">${m.route}</span></div>
+                </div>
+              </label>
+              <button type="button" onclick="studySpecificDrug(${idx})"
+                style="background:${locked ? '#334155' : '#0284c7'}; color:#ffffff; border:none; border-radius:6px; padding:5px 10px; font-size:0.74rem; font-weight:800; cursor:pointer; white-space:nowrap;">
+                ${locked ? "🔒 Unlock" : "Study in 3D →"}
+              </button>
+            </div>
           `;
         }).join("");
     }
