@@ -726,7 +726,7 @@
           </div>
           <model-viewer id="heroShowcaseViewer"
             class="showcase-viewer"
-            src="models/dog.glb"
+            src="dog.glb"
             auto-rotate
             rotation-per-second="24deg"
             camera-controls
@@ -1020,7 +1020,7 @@
       <div class="viewer-stage">
         <div class="model-status-pill" id="modelStatusPill">3D Study Model Ready • Drag to Rotate 360°</div>
         <model-viewer id="mainVetViewer"
-          src="models/dog.glb"
+          src="dog.glb"
           camera-controls
           camera-orbit="45deg 75deg auto"
           field-of-view="auto"
@@ -1130,18 +1130,19 @@
   <script src="medications-data.js" onerror="console.log('Using built-in 210+ NAPLEX study database per species.')"></script>
   <script>
     /* ============================================================================
-       STRIPE & GOOGLE OAUTH CONFIGURATION (Replace with your live keys/links)
+<script>
+    /* ============================================================================
+       STRIPE & GOOGLE OAUTH CONFIGURATION
        ============================================================================ */
     const GOOGLE_CLIENT_ID = "909554276880-1cvmlang79qujosgcnftfninfb4obfdv.apps.googleusercontent.com";
 
-    // Paste your Stripe Payment Links from dashboard.stripe.com/payment-links
     const STRIPE_PAYMENT_LINKS = {
-    monthly: "https://buy.stripe.com/5kQfZbbZ61DV0L9fiA0kE02",
-    "90day": "https://buy.stripe.com/00w9AN6EMdmD79xgmE0kE03",
-    yearly: "https://buy.stripe.com/28E4gtd3aaar8dBeew0kE04",
-    lifetime: "https://buy.stripe.com/7sYaERgfm82j9hF5I00kE05"
+      monthly: "https://buy.stripe.com/5kQfZbbZ61DV0L9fiA0kE02",
+      "90day": "https://buy.stripe.com/00w9AN6EMdmD79xgmE0kE03",
+      yearly: "https://buy.stripe.com/28E4gtd3aaar8dBeew0kE04",
+      lifetime: "https://buy.stripe.com/7sYaERgfm82j9hF5I00kE05"
     };
-    // Add university domains here as schools purchase institutional licenses
+
     const APPROVED_UNIVERSITY_DOMAINS = ["vetdose3d.edu"];
 
     /* Self-contained Multi-Species Circular Rx Emblem */
@@ -1219,7 +1220,7 @@
       return userAccount && ["monthly", "90day", "yearly", "lifetime", "university"].includes(userAccount.plan);
     }
 
-function saveUserAccount(userObj) {
+    function saveUserAccount(userObj) {
       if (userObj && userObj.email && userObj.email.toLowerCase() === "timothyhantz12@gmail.com") userObj.plan = "university";
       userAccount = userObj;
       if (userObj) {
@@ -1260,7 +1261,6 @@ function saveUserAccount(userObj) {
     }
 
     function handleGoogleSignInFlow() {
-      // If real Google Client ID is configured, trigger Google Identity Services
       if (window.google && google.accounts && !GOOGLE_CLIENT_ID.startsWith("YOUR_")) {
         google.accounts.id.initialize({
           client_id: GOOGLE_CLIENT_ID,
@@ -1272,7 +1272,6 @@ function saveUserAccount(userObj) {
         google.accounts.id.prompt();
         return;
       }
-      // Fallback prompt if Google OAuth Client ID hasn't been added yet
       const email = prompt("Enter your Google account email address to link your VetDose 3D profile:", "student@gmail.com");
       if (!email || !email.includes("@")) return;
       const namePart = email.split("@")[0].replace(/[._]/g, " ");
@@ -1351,7 +1350,7 @@ function saveUserAccount(userObj) {
         window.open(prefilledUrl, "_blank");
       } else {
         alert(
-          `Stripe Checkout Ready!\n\nTo connect your live Stripe account:\n1. Create Payment Links in your Stripe Dashboard for Monthly ($19.99), 90-Day ($49.99), Yearly ($119.99), and Lifetime ($249.99).\n2. Paste those links into STRIPE_PAYMENT_LINKS at the top of the script.\n\nIn the meantime, click "Preview / Activate Plan Instantly" below to test the unlocked study features!`
+          "Stripe Checkout Ready!\n\nTo connect your live Stripe account:\n1. Create Payment Links in your Stripe Dashboard.\n2. Paste those links into STRIPE_PAYMENT_LINKS at the top of the script."
         );
       }
     }
@@ -1418,8 +1417,8 @@ function saveUserAccount(userObj) {
         category: "companion",
         categoryLabel: "Companion Animals",
         label: "🐶 Canine (Dog)",
-        modelSrc: "models/dog.glb",
-        fallbackSrcs: ["models/Dog.glb", "dog.glb"],
+        modelSrc: "dog.glb",
+        fallbackSrcs: ["models/dog.glb", "Dog.glb"],
         hotspots: [
           { slot: "hotspot-1", route: "OD", label: "OD", desc: "Right Eye (Oculus Dexter) — Conjunctival sac for ophthalmic drops/ointments", pos: "0.108m 0.675m 0.390m", norm: "-0.85m -0.18m 0.49m" },
           { slot: "hotspot-2", route: "OS", label: "OS", desc: "Left Eye (Oculus Sinister) — Conjunctival sac for ophthalmic medications", pos: "-0.045m 0.675m 0.390m", norm: "0.85m -0.18m 0.49m" },
@@ -1503,8 +1502,8 @@ function saveUserAccount(userObj) {
         category: "companion",
         categoryLabel: "Companion Animals",
         label: "🐱 Feline (Cat)",
-        modelSrc: "models/cat.glb",
-        fallbackSrcs: ["models/Cat.glb", "cat.glb"],
+        modelSrc: "cat.glb",
+        fallbackSrcs: ["models/cat.glb", "Cat.glb"],
         hotspots: [
           { slot: "hotspot-1", route: "AD", label: "AD", desc: "Right Ear (Auris Dextra) — Feline external ear canal", pos: "-0.15523m 0.38922m 0.15698m", norm: "-0.239m -0.718m 0.652m" },
           { slot: "hotspot-2", route: "AS", label: "AS", desc: "Left Ear (Auris Sinistra) — Feline external ear canal", pos: "-0.06028m 0.38824m 0.13543m", norm: "-0.163m 0.924m 0.343m" },
@@ -1566,8 +1565,8 @@ function saveUserAccount(userObj) {
         category: "equine",
         categoryLabel: "Equine Medicine",
         label: "🐴 Equine (Horse)",
-        modelSrc: "models/horse.glb",
-        fallbackSrcs: ["models/Horse.glb", "horse.glb"],
+        modelSrc: "horse.glb",
+        fallbackSrcs: ["models/horse.glb", "Horse.glb"],
         hotspots: [
           { slot: "hotspot-1", route: "PO", label: "PO", desc: "Oral (Per Os) — Interdental space paste/drench", pos: "0.00007m 1.41786m 1.12512m", norm: "0.015m -0.653m 0.756m" },
           { slot: "hotspot-2", route: "IN", label: "IN", desc: "Intranasal — Nasal passages / nasogastric access", pos: "-0.00097m 1.46890m 1.18238m", norm: "-0.035m -0.463m 0.885m" },
@@ -1613,8 +1612,8 @@ function saveUserAccount(userObj) {
         category: "food",
         categoryLabel: "Food & Production Animals",
         label: "🐄 Bovine (Cow)",
-        modelSrc: "models/cow.glb",
-        fallbackSrcs: ["models/Cow.glb", "cow.glb"],
+        modelSrc: "cow.glb",
+        fallbackSrcs: ["models/cow.glb", "Cow.glb"],
         hotspots: [
           { slot: "hotspot-2", route: "IN", label: "IN", desc: "Intranasal — Mucosal respiratory vaccination (IBR/PI3/BRSV)", pos: "0.35804m 1.00241m 1.18123m", norm: "0.561m -0.332m 0.757m" },
           { slot: "hotspot-3", route: "OD", label: "OD", desc: "Right Eye (Oculus Dexter) — Ophthalmic / subconjunctival", pos: "0.15846m 1.20716m 1.06460m", norm: "-0.100m 0.127m 0.986m" },
@@ -1661,8 +1660,8 @@ function saveUserAccount(userObj) {
         category: "food",
         categoryLabel: "Food & Production Animals",
         label: "🐑 Ovine (Sheep)",
-        modelSrc: "models/sheep.glb",
-        fallbackSrcs: ["models/Sheep.glb", "models/lamb.glb", "sheep.glb"],
+        modelSrc: "sheep.glb",
+        fallbackSrcs: ["models/sheep.glb", "Sheep.glb", "lamb.glb"],
         hotspots: [
           { slot: "hotspot-1", route: "SQ", label: "SQ / SC", desc: "Subcutaneous — Axillary space or lateral neck (protects wool & primal cuts)", pos: "0.12988m 0.73451m 0.28087m", norm: "0.513m 0.337m -0.788m" },
           { slot: "hotspot-2", route: "SQ", label: "SQ / SC", desc: "Subcutaneous — Lateral neck", pos: "-0.09729m 0.73131m 0.37019m", norm: "-0.243m 0.667m 0.703m" },
@@ -1692,8 +1691,8 @@ function saveUserAccount(userObj) {
         category: "food",
         categoryLabel: "Food & Production Animals",
         label: "🐖 Porcine (Pig)",
-        modelSrc: "models/pig.glb",
-        fallbackSrcs: ["models/Pig.glb", "pig.glb"],
+        modelSrc: "pig.glb",
+        fallbackSrcs: ["models/pig.glb", "Pig.glb"],
         hotspots: [
           { slot: "hotspot-1", route: "PO", label: "PO", desc: "Oral (Per Os) — Oral dosing pump / medicated water/feed", pos: "0.18508m 0.52340m 0.66776m", norm: "0m 1m 0m" },
           { slot: "hotspot-2", route: "IM", label: "IM", desc: "Intramuscular — Post-auricular cervical neck behind ear (PQA Plus standard; never in ham)", pos: "0.04975m 0.61915m 0.25344m", norm: "-0.819m 0.426m 0.382m" },
@@ -1724,8 +1723,8 @@ function saveUserAccount(userObj) {
         category: "avian",
         categoryLabel: "Avian & Poultry",
         label: "🐔 Avian (Chicken)",
-        modelSrc: "models/chicken.glb",
-        fallbackSrcs: ["models/Chicken.glb", "chicken.glb"],
+        modelSrc: "chicken.glb",
+        fallbackSrcs: ["models/chicken.glb", "Chicken.glb"],
         hotspots: [
           { slot: "hotspot-1", route: "PO", label: "PO", desc: "Oral (Per Os) — Direct beak/crop dosing or medicated drinking water", pos: "0.00196m 0.38110m 0.18412m", norm: "0.392m -0.919m 0.032m" },
           { slot: "hotspot-3", route: "SQ", label: "SQ / SC", desc: "Subcutaneous — Dorsal base of neck or inguinal fold", pos: "-0.00013m 0.38814m 0.08445m", norm: "0.075m 0.694m -0.715m" },
@@ -1988,7 +1987,6 @@ function saveUserAccount(userObj) {
     function getActiveStudyDeck() {
       const allMeds = speciesDatabase[appState.species].medications;
       if (!isPaidMember()) {
-        // Free Starter Plan: 5 Canine starter drugs
         return allMeds.slice(0, 5);
       }
 
@@ -2026,7 +2024,7 @@ function saveUserAccount(userObj) {
     function initHeroShowcase() {
       const dotsWrap = document.getElementById("showcaseDots");
       dotsWrap.innerHTML = speciesKeys.map((k, i) =>
-        `<button class="s-dot ${i===0?'active':''}" onclick="setShowcaseSpecies(${i})">${speciesDatabase[k].label.split(' ')[0]} ${k.toUpperCase()}</button>`
+        `<button class="s-dot ${i === 0 ? 'active' : ''}" onclick="setShowcaseSpecies(${i})">${speciesDatabase[k].label.split(' ')[0]} ${k.toUpperCase()}</button>`
       ).join("");
 
       setInterval(() => {
@@ -2079,7 +2077,7 @@ function saveUserAccount(userObj) {
       const filtered = speciesKeys.filter(k => cat === "all" || speciesDatabase[k].category === cat);
       sel.innerHTML = filtered.map(k => {
         const lockText = (k !== "dog" && !isPaidMember()) ? " 🔒 Pro" : ` (${speciesDatabase[k].medications.length})`;
-        return `<option value="${k}">${speciesDatabase[k].label}${lockText}</option>
+        return `<option value="${k}">${speciesDatabase[k].label}${lockText}</option>`;
       }).join("");
       const nextSp = preferredSpecies && filtered.includes(preferredSpecies) ? preferredSpecies : filtered[0];
       sel.value = nextSp;
@@ -2119,7 +2117,7 @@ function saveUserAccount(userObj) {
       if (mainFallbackStep < fallbacks.length) {
         viewerEl.setAttribute("src", fallbacks[mainFallbackStep++]);
       } else {
-        document.getElementById("modelStatusPill").textContent = `Check models/${appState.species}.glb path`;
+        document.getElementById("modelStatusPill").textContent = `Check ${appState.species}.glb path`;
       }
     });
 
@@ -2213,7 +2211,7 @@ function saveUserAccount(userObj) {
           appState.score++;
           btnEl.classList.add("correct");
           fb.className = "feedback-box show ok";
-          fb.innerHTML = `<strong>✅ Correct Study Selection!</strong><br>Dosage Form: <b>${appState.selectedTrayForm}</b> • Landmark: <b>${med.routeFull}</b> • Landmark: <b>${med.routeFull}</b><br>${med.rationale}<br><br><strong>⚠️ Board-Prep Contraindication Note:</strong> ${med.contraindicationSummary}`;
+          fb.innerHTML = `<strong>✅ Correct Study Selection!</strong><br>Dosage Form: <b>${appState.selectedTrayForm}</b> • Landmark: <b>${med.routeFull}</b><br>${med.rationale}<br><br><strong>⚠️ Board-Prep Contraindication Note:</strong> ${med.contraindicationSummary}`;
         } else {
           btnEl.classList.add("wrong");
           fb.className = "feedback-box show err";
@@ -2554,7 +2552,9 @@ function saveUserAccount(userObj) {
 
       const sp = speciesDatabase[speciesKey];
       const medsToExport = (onlyActiveDeck && speciesKey === appState.species) ? getActiveStudyDeck() : sp.medications;
-      const deckLabel = (onlyActiveDeck && speciesKey === appState.species) ? `CUSTOM STUDY DECK (${medsToExport.length} SELECTED DRUGS)` : `COMPLETE STUDY FORMULARY (${medsToExport.length} DRUGS)`;
+      const deckLabel = (onlyActiveDeck && speciesKey === appState.species)
+        ? `CUSTOM STUDY DECK (${medsToExport.length} SELECTED DRUGS)`
+        : `COMPLETE STUDY FORMULARY (${medsToExport.length} DRUGS)`;
 
       let content = `====================================================================\n`;
       content += `VETDOSE 3D (vetdose3d.com) — VETERINARY PHARMACY STUDY GUIDE\n`;
@@ -2583,25 +2583,27 @@ function saveUserAccount(userObj) {
       a.click();
       URL.revokeObjectURL(url);
     }
-// Handle automatic plan unlock when Stripe redirects back with ?payment=success&plan=...
-(function handleStripeReturn() {
-  const params = new URLSearchParams(window.location.search);
-  if (params.get("payment") === "success") {
-    const purchasedPlan = params.get("plan");
-    const validPlans = ["monthly", "90day", "yearly", "lifetime"];
-    if (validPlans.includes(purchasedPlan)) {
-      const current = JSON.parse(localStorage.getItem("vetdose3d_user") || "null") || {
-        name: "VetDose Pro Student",
-        email: "student@vetdose3d.com",
-        provider: "stripe"
-      };
-      current.plan = purchasedPlan;
-      saveUserAccount(current);
-      window.history.replaceState({}, document.title, window.location.pathname);
-      alert("Payment confirmed! Your VetDose 3D " + purchasedPlan.toUpperCase() + " membership is now unlocked across all 7 species.");
-    }
-  }
-})();
+
+    // Handle automatic plan unlock when Stripe redirects back with ?payment=success&plan=...
+    (function handleStripeReturn() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("payment") === "success") {
+        const purchasedPlan = params.get("plan");
+        const validPlans = ["monthly", "90day", "yearly", "lifetime"];
+        if (validPlans.includes(purchasedPlan)) {
+          const current = JSON.parse(localStorage.getItem("vetdose3d_user") || "null") || {
+            name: "VetDose Pro Student",
+            email: "student@vetdose3d.com",
+            provider: "stripe"
+          };
+          current.plan = purchasedPlan;
+          saveUserAccount(current);
+          window.history.replaceState({}, document.title, window.location.pathname);
+          alert("Payment confirmed! Your VetDose 3D " + purchasedPlan.toUpperCase() + " membership is now unlocked across all 7 species.");
+        }
+      }
+    })();
+
     // Initialize UI
     renderAuthHeader();
     initHeroShowcase();
