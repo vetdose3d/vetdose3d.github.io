@@ -2026,7 +2026,7 @@ function saveUserAccount(userObj) {
     function initHeroShowcase() {
       const dotsWrap = document.getElementById("showcaseDots");
       dotsWrap.innerHTML = speciesKeys.map((k, i) =>
-        `<button class="s-dot ${i === 0 ? 'active' : ''}" onclick="setShowcaseSpecies(${i})">${speciesDatabase[k].label.split(' ')[0]} ${k.toUpperCase()}</button>`
+        `<button class="s-dot ${i===0?'active':''}" onclick="setShowcaseSpecies(${i})">${speciesDatabase[k].label.split(' ')[0]} ${k.toUpperCase()}</button>`
       ).join("");
 
       setInterval(() => {
@@ -2079,7 +2079,7 @@ function saveUserAccount(userObj) {
       const filtered = speciesKeys.filter(k => cat === "all" || speciesDatabase[k].category === cat);
       sel.innerHTML = filtered.map(k => {
         const lockText = (k !== "dog" && !isPaidMember()) ? " 🔒 Pro" : ` (${speciesDatabase[k].medications.length})`;
-        return `<option value="${k}">${speciesDatabase[k].label}${lockText}</option>`;
+        return `<option value="${k}">${speciesDatabase[k].label}${lockText}</option>
       }).join("");
       const nextSp = preferredSpecies && filtered.includes(preferredSpecies) ? preferredSpecies : filtered[0];
       sel.value = nextSp;
@@ -2213,7 +2213,7 @@ function saveUserAccount(userObj) {
           appState.score++;
           btnEl.classList.add("correct");
           fb.className = "feedback-box show ok";
-          fb.innerHTML = `<strong>✅ Correct Study Selection!</strong><br>Dosage Form: <b>${appState.selectedTrayForm}</b> • Landmark: <b>${med.routeFull}</b><br>${med.rationale}<br><br><strong>⚠️ Board-Prep Contraindication Note:</strong> ${med.contraindicationSummary}`;
+          fb.innerHTML = `<strong>✅ Correct Study Selection!</strong><br>Dosage Form: <b>${appState.selectedTrayForm}</b> • Landmark: <b>${med.routeFull}</b> • Landmark: <b>${med.routeFull}</b><br>${med.rationale}<br><br><strong>⚠️ Board-Prep Contraindication Note:</strong> ${med.contraindicationSummary}`;
         } else {
           btnEl.classList.add("wrong");
           fb.className = "feedback-box show err";
