@@ -999,10 +999,10 @@
       <div class="lab-tabs">
         <button class="lab-tab active" data-tab="tray" onclick="setLabMode('tray', this)">💉 Study Tray &amp; 3D</button>
         <button class="lab-tab" data-tab="picker" onclick="setLabMode('picker', this)">📋 Choose Medications &amp; Count</button>
-        <button class="lab-tab" data-tab="contra" onclick="setLabMode('contra', this)">⚠️ Contraindications Quiz</button>
-        <button class="lab-tab" data-tab="inter" onclick="setLabMode('inter', this)">🔄 Interactions Quiz</button>
-        <button class="lab-tab" data-tab="explore" onclick="setLabMode('explore', this)">📍 3D Anatomy</button>
-        <button class="lab-tab" data-tab="compare" onclick="setLabMode('compare', this)">⚖️ Species Traps</button>
+        <button class="lab-tab" data-tab="contra" onclick="setLabMode('contra', this)">⚠️ Contraindications</button>
+        <button class="lab-tab" data-tab="inter" onclick="setLabMode('inter', this)">🔄 Interactions</button>
+        <button class="lab-tab" data-tab="math" onclick="setLabMode('math', this)">🧮 Dose Math</button>
+        <button class="lab-tab" data-tab="compare" onclick="setLabMode('compare', this)">📊 Species Matrix</button>
         <button class="lab-tab" data-tab="guides" onclick="setLabMode('guides', this)">📥 Study Guides</button>
       </div>
 
@@ -2254,10 +2254,67 @@
       renderLabSidebar();
     }
 
-    function updateLabScore() {
+function updateLabScore() {
       document.getElementById("labScore").textContent = appState.score;
       document.getElementById("labTotal").textContent = appState.total;
     }
+
+    let currentMathProblem = null;
+
+    function generateDoseMathProblem(speciesKey, med) {
+      const weightRanges = {
+        dog: { min: 4.5, max: 38.0, step: 0.5 },
+        cat: { min: 2.8, max: 7.2, step: 0.2 },
+        horse: { min: 410, max: 560, step: 10 },
+        cow: { min: 450, max: 720, step: 15 },
+        sheep: { min: 45, max: 85, step: 5 },
+        pig: { min: 25, max: 140, step: 5 },
+        chicken: { min: 1.4, max: 3.2, step: 0.2 }
+      };
+      const range = weightRanges[speciesKey] || weightRanges.dog;
+      const steps = Math.floor((range.max - range.min) / range.step);
+      const weightKg = Number((range.min + Math.floor(Math.random() * (steps + 1)) * range.step).toFixed(1));
+      const isSolidPO = med.route === "PO";
+      const doseRates = speciesKey === "horse" || speciesKey === "cow" ? [1.1, 2.2, 4.4, 10] : [2, 5, 10, 15, 20];
+      const doseMgKg = doseRates[Math.floor(Math.random() * doseRates.length)];
+      const totalMg = Number((weightKg * doseMgKg).toFixed(2));
+
+      if (isSolidPO) {
+        const tabletStrengths = speciesKey === "horse" || speciesKey === "cow" ? [500, 1000, 2000] : [25, 50, 100, 250];
+        const strengthMg = tabletStrengths[Math.floor(Math.random() * tabletStrengths.length)];
+        const exactUnits = Number((totalMg / strengthMg).toFixed(2));
+        return { weightKg, doseMgKg, concLabel: `${strengthMg} mg/tablet`, unitLabel: "tablets", expectedAnswer: exactUnits, formulaText: `${weightKg} kg × ${doseMgKg} mg/kg = ${totalMg} mg ÷ ${strengthMg} mg/tab = ${exactUnits} tablets` };
+      } else {
+        const liquidConcs = speciesKey === "horse" || speciesKey === "cow" ? [50, 100, 200, 300] : [5, 10, 20, 50, 100];
+        const concMgMl = liquidConcs[Math.floor(Math.random() * liquidConcs.length)];
+        const exactMl = Number((totalMg / concMgMl).toFixed(2));
+        return { weightKg, doseMgKg, concLabel: `${concMgMl} mg/mL`, unitLabel: "mL", expectedAnswer: exactMl, formulaText: `${weightKg} kg × ${doseMgKg} mg/kg = ${totalMg} mg ÷ ${concMgMl} mg/mL = ${exactMl} mL` };
+      }
+    }
+
+    function checkDoseMathAnswer() {
+      if (appState.answered || !currentMathProblem) return;
+      const userVal = parseFloat(document.getElementById("doseMathInput").value);
+      if (isNaN(userVal) || userVal <= 0) { alert("Enter a valid numeric volume (mL) or tablet count first."); return; }
+
+      appState.answered = true;
+      appState.total++;
+      const expected = currentMathProblem.expectedAnswer;
+      const isCorrect = Math.abs(userVal - expected) <= Math.max(0.05, expected * 0.03);
+      const fb = document.getElementById("labFeedback");
+
+      if (isCorrect) {
+        appState.score++;
+        fb.className = "feedback-box show ok";
+        fb.innerHTML = `<strong>✅ Exact Calculation!</strong><br>Your Answer: <b>${userVal} ${currentMathProblem.unitLabel}</b> (Expected: <b>${expected} ${currentMathProblem.unitLabel}</b>)<br><div style="margin-top:6px; font-size:0.82rem;"><b>Step-by-Step Math:</b> ${currentMathProblem.formulaText}</div>`;
+      } else {
+        fb.className = "feedback-box show err";
+        fb.innerHTML = `<strong>❌ Math Check Needed:</strong><br>You entered <b>${userVal} ${currentMathProblem.unitLabel}</b>, but the correct dose is <b>${expected} ${currentMathProblem.unitLabel}</b>.<br><div style="margin-top:6px; font-size:0.82rem;"><b>Step-by-Step Math:</b> ${currentMathProblem.formulaText}</div>`;
+      }
+      updateLabScore();
+    }
+
+    // ================= 7. CUSTOM MEDICATION PICKER FUNCTIONS =================
 
     // ================= 7. CUSTOM MEDICATION PICKER FUNCTIONS =================
     function toggleDrugInCustomDeck(idx) {
@@ -2525,6 +2582,43 @@ function studySpecificDrug(idx) {
           <div style="display:grid; grid-template-columns:1fr 1.5fr; gap:8px;">
             <button class="deck-btn" style="padding:11px;" onclick="prevLabCase()">← Previous</button>
             <button class="btn-primary" style="padding:11px;" onclick="nextLabCase()">Next Question →</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (mode === "math") {
+        currentMathProblem = generateDoseMathProblem(appState.species, med);
+        sidebar.innerHTML = `
+          ${freeUpgradeBanner}
+          ${renderDeckHeaderBar(deck.length, data.medications.length)}
+          <div class="clin-card">
+            <span style="background: #dcfce7; color: #166534; padding:3px 10px; border-radius: 999px; font-size:0.75rem; font-weight:800;">
+              NAVLE / VTNE Dosage Calculation • ${appState.caseIdx + 1} of ${deck.length}
+            </span>
+            <h3 style="font-size:1.2rem; margin:8px 0 2px;">${med.name}</h3>
+            <div style="font-size:0.84rem; color:#94a3b8; margin-bottom:10px;">${data.label} • Route: <strong style="color:#38bdf8;">${med.route}</strong></div>
+            <div style="background:#0f172a; border:1px solid #334155; border-radius:8px; padding:12px; font-size:0.9rem; line-height:1.6;">
+              <div><strong>Patient Weight:</strong> <span style="color:#fbbf24;">${currentMathProblem.weightKg} kg</span></div>
+              <div><strong>Prescribed Dose:</strong> <span style="color:#38bdf8;">${currentMathProblem.doseMgKg} mg/kg</span> (${med.route})</div>
+              <div><strong>Available Stock:</strong> <span style="color:#a7f3d0;">${currentMathProblem.concLabel}</span></div>
+            </div>
+            <label style="display:block; margin-top:12px; font-size:0.85rem; font-weight:700; color:#e2e8f0;">
+              Calculate total ${currentMathProblem.unitLabel} to administer:
+            </label>
+            <div style="display:flex; gap:8px; margin-top:6px;">
+              <input type="number" step="0.01" id="doseMathInput" placeholder="e.g. 2.50" onkeydown="if(event.key==='Enter') checkDoseMathAnswer();"
+                style="flex:1; padding:10px; border-radius:8px; border:1.5px solid #38bdf8; background:#0f172a; color:#fff; font-size:1rem; font-weight:700;" />
+              <span style="display:flex; align-items:center; padding:0 12px; background:#1e293b; border-radius:8px; font-weight:800; color:#38bdf8;">
+                ${currentMathProblem.unitLabel}
+              </span>
+            </div>
+            <button class="btn-hero-gold" style="width:100%; margin-top:10px; padding:10px;" onclick="checkDoseMathAnswer()">Verify Dose Calculation ✓</button>
+          </div>
+          <div id="labFeedback" class="feedback-box"></div>
+          <div style="display:grid; grid-template-columns:1fr 1.5fr; gap:8px;">
+            <button class="deck-btn" style="padding:11px;" onclick="prevLabCase()">← Previous</button>
+            <button class="btn-primary" style="padding:11px;" onclick="nextLabCase()">Next Math Case →</button>
           </div>
         `;
         return;
