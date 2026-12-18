@@ -2393,7 +2393,16 @@ function generateDoseMathProblem(speciesKey, med) {
           rows: [
             { label: "Patient Weight", val: `${weightKg} kg (Linear RER = 30 × kg + 70)`, color: "#fbbf24" }, { label: "Illness Energy Factor", val: `${factor} × RER`, color: "#38bdf8" },
             { label: "Recovery Diet Density", val: `${kcalPerCan} kcal/can`, color: "#a7f3d0" } ], prompt: "Calculate cans per day required to meet daily energy needs:", unitLabel: "cans/day", expectedAnswer: exactCans, formulaText: `RER = (30 × ${weightKg}) + 70 = ${rerKcal} kcal × ${factor} = ${(rerKcal * factor).toFixed(0)} kcal/day ÷ ${kcalPerCan} kcal/can = ${exactCans} cans/day` }; } else { const tp = 80; const fp = 20; const exactPpv = Number(((tp / (tp + fp)) * 100).toFixed(1)); return { badge: "NAVLE Type 8/8: Epidemiology & Test PPV", rows: [ { label: "True Positives (TP)", val: `${tp} animals (diseased & test +)`, color: "#fbbf24" },
-            { label: "False Positives (FP)", val: `${fp} animals (healthy & test +)`, color: "#38bdf8" }, { label: "Formula", val: "PPV (\%) = [TP ÷ (TP + FP)] × 100", color: "#a7f3d0" } ], prompt: "Calculate the Positive Predictive Value (PPV) as a percentage (\%):", unitLabel: "\%", expectedAnswer: exactPpv, formulaText: `[${tp} ÷ (${tp} +${fp})] ×
+    { label: "False Positives (FP)", val: `${fp} animals (healthy & test +)`, color: "#38bdf8" },
+            { label: "Formula", val: "PPV (%) = [TP ÷ (TP + FP)] × 100", color: "#a7f3d0" }
+          ],
+          prompt: "Calculate the Positive Predictive Value (PPV) as a percentage (%):",
+          unitLabel: "%",
+          expectedAnswer: exactPpv,
+          formulaText: `[${tp} ÷ (${tp} + ${fp})] × 100 = ${exactPpv}%`
+        };
+      }
+    }
 
     function checkDoseMathAnswer() {
       if (appState.answered || !currentMathProblem) return;
@@ -2416,9 +2425,7 @@ function generateDoseMathProblem(speciesKey, med) {
       }
       updateLabScore();
     }
-
-    // ================= 7. CUSTOM MEDICATION PICKER FUNCTIONS =================
-
+  
     // ================= 7. CUSTOM MEDICATION PICKER FUNCTIONS =================
     function toggleDrugInCustomDeck(idx) {
       if (!isPaidMember()) {
@@ -2690,7 +2697,7 @@ function studySpecificDrug(idx) {
         return;
       }
 
-      if (mode === "math") {
+if (mode === "math") {
         currentMathProblem = generateDoseMathProblem(appState.species, med);
         sidebar.innerHTML = `
           ${freeUpgradeBanner}
