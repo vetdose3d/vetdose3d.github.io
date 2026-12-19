@@ -718,7 +718,77 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .lab-tab.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
+.lab-tab.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
+    .lab-tab.pro-tab {
+      background: linear-gradient(135deg, #291f07, #1e293b);
+      color: #fde047;
+      border-color: #eab308;
+    }
+    .lab-tab.pro-tab:hover {
+      background: linear-gradient(135deg, #422006, #334155);
+      border-color: #facc15;
+    }
+    .lab-tab.pro-tab.active {
+      background: linear-gradient(135deg, #ca8a04, #facc15);
+      color: #0f172a;
+      border-color: #fef08a;
+      font-weight: 900;
+    }
+    .opt-btn.correct {
+      background: rgba(22, 163, 74, 0.24);
+      border-color: #22c55e;
+      color: #bbf7d0;
+    }
+    .opt-btn.wrong {
+      background: rgba(220, 38, 38, 0.24);
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+    .scc-filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0 12px;
+    }
+    .scc-filter-pill {
+      background: #0f172a;
+      color: #cbd5e1;
+      border: 1px solid #475569;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .scc-filter-pill:hover { border-color: #38bdf8; color: #ffffff; }
+    .scc-filter-pill.active {
+      background: #38bdf8;
+      color: #0f172a;
+      border-color: #38bdf8;
+    }
+    .scc-pair-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 10px 0;
+    }
+    @media (max-width: 520px) { .scc-pair-grid { grid-template-columns: 1fr; } }
+    .scc-side-card {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 0.79rem;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+    .pro-guide-card {
+      background: linear-gradient(145deg, #1c1608 0%, #0f172a 100%);
+      border: 1.5px solid #eab308;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 4px;
+    }
     .btn-download-quick {
       background: #059669;
       color: #ffffff;
@@ -1411,13 +1481,14 @@
         </select>
       </div>
 
-      <div class="lab-tabs">
+<div class="lab-tabs">
         <button class="lab-tab active" data-tab="tray" onclick="setLabMode('tray', this)">💉 Study Tray &amp; 3D</button>
+        <button class="lab-tab pro-tab" data-tab="pro_tray" onclick="setLabMode('pro_tray', this)">★ Pro Study Tray &amp; Guide</button>
         <button class="lab-tab" data-tab="picker" onclick="setLabMode('picker', this)">📋 Choose Medications &amp; Count</button>
         <button class="lab-tab" data-tab="contra" onclick="setLabMode('contra', this)">⚠️ Contraindications</button>
         <button class="lab-tab" data-tab="inter" onclick="setLabMode('inter', this)">🔄 Interactions</button>
         <button class="lab-tab" data-tab="math" onclick="setLabMode('math', this)">🧮 Dose Math</button>
-        <button class="lab-tab" data-tab="compare" onclick="setLabMode('compare', this)">📊 Species Matrix</button>
+        <button class="lab-tab" data-tab="compare" onclick="setLabMode('compare', this)">⚖️ Species Compare &amp; Contrast</button>
         <button class="lab-tab" data-tab="guides" onclick="setLabMode('guides', this)">📥 Study Guides</button>
       </div>
 
@@ -4773,6 +4844,726 @@ if (mode === "picker") {
         if (navBtn) navBtn.classList.add("active");
         window.scrollTo({ top: 0, behavior: "smooth" });
       };
+    })();
+/* ============================================================================
+       PRO STUDY TRAY & GUIDE TAB + SPECIES COMPARE & CONTRAST QUIZ ENGINE
+       ============================================================================ */
+    const SPECIES_COMPARE_CONTRAST_BANK = [
+      {
+        id: "pred-cat-dog",
+        group: "companion",
+        pairLabel: "🐱 Feline vs. 🐶 Canine",
+        drug: "Prednisone vs. Prednisolone",
+        question: "A cat and a dog both require oral glucocorticoid therapy for inflammatory bowel disease. Which choice best reflects the key feline vs. canine pharmacological difference?",
+        options: [
+          "Use Prednisolone in cats (poor hepatic conversion & absorption of Prednisone), while dogs readily convert Prednisone to active Prednisolone",
+          "Use Prednisone in cats because Prednisolone is nephrotoxic in felines",
+          "Both species require IV Dexamethasone because oral steroids are inactive in carnivores",
+          "Dogs lack hepatic enzymes to activate Prednisone, so Prednisolone is strictly for dogs"
+        ],
+        correct: 0,
+        sideA: { species: "🐱 Feline (Cat)", detail: "Give active <strong>Prednisolone</strong> directly. Cats poorly absorb oral prednisone and have reduced hepatic 11-beta-HSD conversion to prednisolone." },
+        sideB: { species: "🐶 Canine (Dog)", detail: "Either <strong>Prednisone</strong> or <strong>Prednisolone</strong> works; canine liver efficiently converts prodrug prednisone to active prednisolone." },
+        pearl: "Classic NAVLE/NAPLEX trap: Prednisone is a prodrug. In cats (and horses), prefer Prednisolone directly.",
+        ref: "Plumb's Veterinary Drug Handbook (10th Ed.) — Prednisone / Prednisolone"
+      },
+      {
+        id: "apap-cat-dog",
+        group: "companion",
+        pairLabel: "🐱 Feline vs. 🐶 Canine",
+        drug: "Acetaminophen (Paracetamol)",
+        question: "Why is even a single extra-strength Acetaminophen tablet rapidly life-threatening in a cat compared to a dog?",
+        options: [
+          "Cats lack functional hepatic glucuronyl transferase (UGT1A6/1A9), causing toxic NAPQI buildup, methemoglobinemia, and Heinz body anemia",
+          "Cats excrete acetaminophen too rapidly through the kidneys, causing acute dehydration",
+          "Dogs cannot metabolize acetaminophen via sulfation, whereas cats can",
+          "Acetaminophen blocks acetylcholine receptors selectively in cats"
+        ],
+        correct: 0,
+        sideA: { species: "🐱 Feline (Cat)", detail: "<strong>Strictly contraindicated.</strong> UGT1A6/1A9 deficiency + reactive RBC hemoglobin lead to chocolate-brown methemoglobinemia, facial edema, and Heinz body hemolysis." },
+        sideB: { species: "🐶 Canine (Dog)", detail: "Intact glucuronidation allows a higher toxic threshold (~100–150 mg/kg), where the primary injury is dose-dependent centrilobular hepatotoxicity." },
+        pearl: "Antidote for both species is N-acetylcysteine (NAC) to replenish glutathione; cats show methemoglobinemia first, dogs show hepatic necrosis.",
+        ref: "Plumb's Veterinary Drug Handbook • Merck Veterinary Manual"
+      },
+      {
+        id: "permethrin-cat-dog",
+        group: "companion",
+        pairLabel: "🐱 Feline vs. 🐶 Canine",
+        drug: "Concentrated Permethrin Spot-On",
+        question: "An owner accidentally applies a dog's 45% Permethrin flea spot-on to their indoor cat. Why does this cause severe neurotoxicity in cats while remaining safe for labeled canine use?",
+        options: [
+          "Cats have impaired hepatic glucuronidation of pyrethroids, causing prolonged sodium channel opening, tremors, and seizures",
+          "Dog skin is completely impermeable to permethrin",
+          "Permethrin converts to cyanide exclusively in feline saliva",
+          "Cats experience irreversible renal cortical necrosis rather than neurologic signs"
+        ],
+        correct: 0,
+        sideA: { species: "🐱 Feline (Cat)", detail: "<strong>Strictly contraindicated</strong> in concentrated spot-on products. Causes generalized tremors, hyperthermia, and status epilepticus (treat with methocarbamol + bath + IV lipid emulsion)." },
+        sideB: { species: "🐶 Canine (Dog)", detail: "Efficiently glucuronidated and safely used in labeled canine topical ectoparasiticides (keep treated dogs separated from cats until dry)." },
+        pearl: "Never apply canine concentrated permethrin products to cats—and always counsel owners with multi-pet households.",
+        ref: "ASPCA Animal Poison Control • FDA DailyMed Animal Labels"
+      },
+      {
+        id: "nsaid-meloxicam-cat-dog",
+        group: "companion",
+        pairLabel: "🐱 Feline vs. 🐶 Canine",
+        drug: "Meloxicam / Chronic NSAIDs",
+        question: "How does FDA-labeled Meloxicam use differ between dogs and cats in the United States?",
+        options: [
+          "In cats, US FDA labeling carries a boxed warning against repeated dosing (single perioperative SQ dose only) due to acute renal failure risk, whereas dogs tolerate labeled chronic oral therapy",
+          "Cats require double the canine mg/kg dose of meloxicam due to rapid renal clearance",
+          "Dogs cannot receive oral meloxicam and are restricted to single SQ injections",
+          "Meloxicam is completely contraindicated in dogs with osteoarthritis"
+        ],
+        correct: 0,
+        sideA: { species: "🐱 Feline (Cat)", detail: "Slow glucuronidation and high renal sensitivity. US FDA boxed warning warns against repeated injectable or high oral doses due to acute renal failure and death." },
+        sideB: { species: "🐶 Canine (Dog)", detail: "Approved for once-daily oral maintenance (0.1 mg/kg PO q24h after 0.2 mg/kg loading) with periodic renal/GI monitoring." },
+        pearl: "Always check feline NSAID dosing intervals and hydration status—cats have far narrower renal safety margins than dogs.",
+        ref: "FDA DailyMed Metacam Label • ISFM/AAFP NSAID Guidelines"
+      },
+      {
+        id: "enrofloxacin-cat-dog",
+        group: "companion",
+        pairLabel: "🐱 Feline vs. 🐶 Canine",
+        drug: "Enrofloxacin (Fluoroquinolone)",
+        question: "Which species-specific toxicity caps the feline Enrofloxacin dose at 5 mg/kg/day compared to higher canine dosing up to 20 mg/kg/day?",
+        options: [
+          "Acute, often irreversible retinal degeneration and blindness in cats due to an ABCG2 blood-retinal barrier transporter defect",
+          "Sudden fatal pulmonary edema in cats",
+          "Rumen stasis and bloat in cats",
+          "Severe cartilage calcification exclusively in adult cats"
+        ],
+        correct: 0,
+        sideA: { species: "🐱 Feline (Cat)", detail: "<strong>Max 5 mg/kg/day</strong> (or prefer marbofloxacin/pradofloxacin). Higher doses cause phototoxic retinal degeneration and permanent blindness." },
+        sideB: { species: "🐶 Canine (Dog)", detail: "Flexible dosing <strong>5–20 mg/kg/day</strong> without feline retinal risk; main canine precaution is articular cartilage damage in rapidly growing puppies." },
+        pearl: "Four amino-acid differences in feline ABCG2 cause enrofloxacin to accumulate in the feline retina.",
+        ref: "Plumb's Veterinary Drug Handbook — Enrofloxacin"
+      },
+      {
+        id: "propofol-cat-dog",
+        group: "companion",
+        pairLabel: "🐱 Feline vs. 🐶 Canine",
+        drug: "Propofol & Benzyl Alcohol (PropoFlo 28)",
+        question: "When selecting an injectable Propofol formulation for anesthesia in a cat versus a dog, what critical species difference must be checked on the vial?",
+        options: [
+          "Avoid benzyl alcohol-preserved multi-dose Propofol (PropoFlo 28) in cats due to benzyl alcohol toxicity and limit consecutive daily doses (Heinz body risk); dogs tolerate standard formulations",
+          "Cats must receive Propofol strictly IM while dogs receive it IV",
+          "Dogs develop fatal Heinz body anemia after a single Propofol induction",
+          "Preservative-free Propofol is inactive in cats"
+        ],
+        correct: 0,
+        sideA: { species: "🐱 Feline (Cat)", detail: "Use <strong>preservative-free Propofol</strong> only. Impaired glucuronidation causes benzyl alcohol toxicity, slower clearance, and Heinz body formation with repeated daily dosing." },
+        sideB: { species: "🐶 Canine (Dog)", detail: "Tolerates labeled PropoFlo 28; note sighthounds (Greyhounds) have slower CYP2B11 clearance causing slightly prolonged recovery." },
+        pearl: "Feline rule of thumb: always inspect multi-dose vials for benzyl alcohol preservatives.",
+        ref: "FDA DailyMed PropoFlo 28 Label • Plumb's (10th Ed.)"
+      },
+      {
+        id: "diazepam-oral-cat-dog",
+        group: "companion",
+        pairLabel: "🐱 Feline vs. 🐶 Canine",
+        drug: "Oral Diazepam",
+        question: "Repeated oral administration of Diazepam for behavior or appetite stimulation carries a unique, potentially fatal risk in cats that is not seen in dogs. What is it?",
+        options: [
+          "Idiosyncratic acute fulminant hepatic necrosis within 5–11 days of starting oral therapy",
+          "Permanent deafness via ototoxicity",
+          "Rapid malignant hyperthermia",
+          "Severe hypoglycemia and insulinoma stimulation"
+        ],
+        correct: 0,
+        sideA: { species: "🐱 Feline (Cat)", detail: "<strong>Avoid repeated oral Diazepam</strong> due to idiosyncratic fulminant hepatic failure (IV/rectal emergency use for seizures is still acceptable)." },
+        sideB: { species: "🐶 Canine (Dog)", detail: "Does not share feline idiosyncratic oral hepatotoxicity; used IV/rectally for status epilepticus (short half-life limits chronic oral seizure use)." },
+        pearl: "For feline appetite stimulation, use mirtazapine or capromorelin rather than repeated oral diazepam.",
+        ref: "Plumb's Veterinary Drug Handbook — Diazepam"
+      },
+      {
+        id: "cisplatin-cat-dog",
+        group: "companion",
+        pairLabel: "🐱 Feline vs. 🐶 Canine",
+        drug: "Cisplatin Chemotherapy",
+        question: "Why is Cisplatin strictly contraindicated in cats even though it is used with saline diuresis in dogs?",
+        options: [
+          "Causes rapid, fatal fulminant pulmonary edema and pleural effusion in cats",
+          "Causes complete hair loss in cats only",
+          "Is inactivated by feline stomach acid",
+          "Causes severe hypercalcemia in cats"
+        ],
+        correct: 0,
+        sideA: { species: "🐱 Feline (Cat)", detail: "<strong>Absolutely contraindicated.</strong> Triggers fatal pulmonary vascular leak and fulminant pulmonary edema within 48–96 hours (use Carboplatin instead)." },
+        sideB: { species: "🐶 Canine (Dog)", detail: "Used for osteosarcoma and carcinomas with aggressive 0.9% NaCl diuresis to prevent its primary canine toxicity (nephrotoxicity)." },
+        pearl: "Memory hook: <strong>Cis</strong>platin kills <strong>Cats</strong> (pulmonary edema); <strong>Carbo</strong>platin is the feline alternative.",
+        ref: "Merck Veterinary Manual • Plumb's (10th Ed.)"
+      },
+      {
+        id: "azathioprine-cat-dog",
+        group: "companion",
+        pairLabel: "🐱 Feline vs. 🐶 Canine",
+        drug: "Azathioprine Immunosuppression",
+        question: "Why is Chlorambucil or Cyclosporine strongly preferred over Azathioprine for immunosuppression in cats compared to dogs?",
+        options: [
+          "Cats have very low thiopurine methyltransferase (TPMT) activity, causing rapid, severe bone marrow suppression (myelotoxicity)",
+          "Cats cannot swallow Azathioprine tablets",
+          "Azathioprine only blocks T-cells in dogs",
+          "Dogs lack TPMT and require Chlorambucil exclusively"
+        ],
+        correct: 0,
+        sideA: { species: "🐱 Feline (Cat)", detail: "<strong>Avoid Azathioprine.</strong> Very low feline TPMT levels cause profound, often fatal leukopenia and thrombocytopenia." },
+        sideB: { species: "🐶 Canine (Dog)", detail: "Commonly used adjunct for IMHA and immune-mediated diseases (monitor CBC and liver enzymes; note Giant Schnauzers can have low TPMT)." },
+        pearl: "Low feline TPMT = severe myelosuppression with Azathioprine. Choose Chlorambucil in cats.",
+        ref: "Plumb's Veterinary Drug Handbook — Azathioprine"
+      },
+      {
+        id: "opioid-cat-dog",
+        group: "companion",
+        pairLabel: "🐱 Feline vs. 🐶 Canine",
+        drug: "High-Dose Pure Mu-Opioids (Morphine)",
+        question: "How does the CNS behavioral response to high-dose Morphine typically differ between dogs versus cats and horses?",
+        options: [
+          "Dogs show reliable sedation, whereas high doses in cats and horses can trigger CNS excitation, mydriasis, and dysphoria ('morphine mania')",
+          "Dogs experience severe mania while cats become deeply anesthetized",
+          "Cats have no mu-opioid receptors and receive zero analgesia from opioids",
+          "Opioids cause bradycardia only in horses"
+        ],
+        correct: 0,
+        sideA: { species: "🐱 Feline / 🐴 Equine", detail: "Prone to CNS excitation/hyperthermia at high pure mu-opioid doses; use lower titrated doses, co-administer sedatives, or choose <strong>Buprenorphine</strong> (esp. transmucosal in cats)." },
+        sideB: { species: "🐶 Canine (Dog)", detail: "Predictable sedation and analgesia with morphine/hydromorphone/methadone (vomiting and panting are common side effects)." },
+        pearl: "Opioids DO provide excellent analgesia in cats—just dose appropriately (and buprenorphine buccal/OTM works exceptionally well in cats).",
+        ref: "AAHA Pain Management Guidelines • Plumb's"
+      },
+      {
+        id: "monensin-horse-cow",
+        group: "equine",
+        pairLabel: "🐴 Equine vs. 🐄 Bovine",
+        drug: "Monensin (Ionophore Feed Additive)",
+        question: "A horse breaks into a barn and eats medicated cattle feed containing Monensin. Why is this a critical emergency in horses even though cattle consume it daily?",
+        options: [
+          "Horses are ~10x more sensitive to ionophores; Monensin causes acute, often fatal myocardial necrosis and heart failure at tiny doses",
+          "Monensin induces acute milk fever in horses",
+          "Cattle do not absorb oral feed additives from the rumen",
+          "Monensin causes reversible mild sedation in horses"
+        ],
+        correct: 0,
+        sideA: { species: "🐴 Equine (Horse)", detail: "<strong>Lethal cardiotoxin</strong> (LD50 ~1–3 mg/kg). Disrupts myocardial Na+/K+/Ca2+ gradients causing arrhythmias, colic, sweating, and delayed heart failure." },
+        sideB: { species: "🐄 Bovine (Cow)", detail: "Safely used daily in cattle feed at labeled doses to improve feed efficiency and control coccidiosis (toxic only in large mixing errors)." },
+        pearl: "Never allow horses access to medicated cattle or poultry feed containing ionophores (monensin, lasalocid, salinomycin).",
+        ref: "Merck Veterinary Manual — Ionophore Toxicosis"
+      },
+      {
+        id: "lincosamides-horse-dog",
+        group: "equine",
+        pairLabel: "🐴 Equine vs. 🐶 Canine",
+        drug: "Oral Lincomycin / Clindamycin / Macrolides",
+        question: "Why are oral Clindamycin and Lincomycin routinely prescribed in dogs and cats but strictly avoided in adult horses?",
+        options: [
+          "They wipe out normal equine hindgut fermenting flora, allowing Clostridium overgrowth and fatal pseudomembranous enterocolitis",
+          "Horses cannot absorb any antibiotics from the GI tract",
+          "Clindamycin causes acute retinal blindness in horses",
+          "Dogs are hindgut fermenters that require clindamycin to digest cellulose"
+        ],
+        correct: 0,
+        sideA: { species: "🐴 Equine (Horse)", detail: "<strong>Contraindicated.</strong> Adult horses rely on cecal/colonic microbial fermentation; disrupting Gram-positive anaerobes triggers fatal diarrhea/colitis." },
+        sideB: { species: "🐶 Canine / 🐱 Feline", detail: "Safe, high-utility oral antibiotic for dental infections, osteomyelitis, pyoderma, and toxoplasmosis (chase feline capsules with water to prevent esophagitis)." },
+        pearl: "Same hindgut-fermenter caution applies to oral penicillins/clindamycin in rabbits, guinea pigs, and hamsters!",
+        ref: "Plumb's Veterinary Drug Handbook — Clindamycin"
+      },
+      {
+        id: "xylazine-cow-horse",
+        group: "food",
+        pairLabel: "🐄 Bovine / 🐑 Ovine vs. 🐴 Equine",
+        drug: "Xylazine (Alpha-2 Agonist)",
+        question: "You accidentally draw up an equine Xylazine dose (1.1 mg/kg IV) for a 500 kg cow. What is the critical species difference?",
+        options: [
+          "Ruminants (cattle & sheep) are ~10x more sensitive to Xylazine (0.05–0.1 mg/kg IV); an equine dose causes severe overdose, recumbency, bloat, and respiratory depression",
+          "Cattle require 10x MORE Xylazine than horses due to rumen dilution",
+          "Horses and cows use identical mg/kg Xylazine doses",
+          "Xylazine has no reversal agent in ruminants"
+        ],
+        correct: 0,
+        sideA: { species: "🐄 Cow / 🐑 Sheep", detail: "<strong>~10x MORE sensitive</strong> (0.05–0.1 mg/kg IV). High doses cause lateral recumbency, ruminal tympany (bloat), hypoxia, and aspiration risk. Reverse with tolazoline or atipamezole." },
+        sideB: { species: "🐴 Equine (Horse)", detail: "Standard standing sedation dose is <strong>0.5–1.1 mg/kg IV</strong> (nearly 10x the bovine dose)." },
+        pearl: "Board classic: Always double-check whether the Xylazine bottle is 20 mg/mL (small animal/ruminant) vs. 100 mg/mL (equine)!",
+        ref: "Plumb's Veterinary Drug Handbook — Xylazine"
+      },
+      {
+        id: "bute-cow-horse",
+        group: "food",
+        pairLabel: "🐄 Bovine vs. 🐴 Equine",
+        drug: "Phenylbutazone ('Bute')",
+        question: "How do federal AMDUCA / FARAD regulations treat Phenylbutazone in horses versus female dairy cattle ≥ 20 months of age?",
+        options: [
+          "Commonly used NSAID in horses (non-food), but strictly PROHIBITED in female dairy cattle ≥ 20 months old due to human aplastic anemia risk from residues",
+          "Approved for daily milk-cow mastitis with a zero-hour milk withdrawal",
+          "Banned in horses but OTC in all lactating dairy cattle",
+          "Allowed in dairy cows only if given intramuscularly"
+        ],
+        correct: 0,
+        sideA: { species: "🐄 Dairy Cattle (≥20 mo)", detail: "<strong>Strictly prohibited by FDA / AMDUCA (21 CFR 530.41)</strong>. Extremely long elimination half-life and risk of idiosyncratic aplastic anemia in human consumers." },
+        sideB: { species: "🐴 Equine (Horse)", detail: "Widely used oral/IV NSAID for musculoskeletal pain (monitor for right dorsal colitis and gastric ulceration; NEVER inject perivascularly)." },
+        pearl: "Know the AMDUCA prohibited food-animal list: Chloramphenicol, Nitroimidazoles, Nitrofurans, Fluoroquinolones (extralabel), Sulfonamides (dairy ≥20 mo), and Phenylbutazone (dairy ≥20 mo).",
+        ref: "FARAD & FDA AMDUCA (21 CFR 530.41)"
+      },
+      {
+        id: "copper-sheep-cow",
+        group: "food",
+        pairLabel: "🐑 Ovine (Sheep) vs. 🐄 Bovine / 🐖 Porcine",
+        drug: "Dietary Copper & Trace Mineral Supplements",
+        question: "Why must sheep NEVER be fed mineral mixes formulated for cattle or swine?",
+        options: [
+          "Sheep have an extremely narrow safety margin for copper—it silently accumulates in the liver until stress triggers sudden massive intravascular hemolysis",
+          "Sheep cannot absorb copper and develop severe bone fractures",
+          "Cattle mineral mixes contain zero copper",
+          "Swine are 50x more sensitive to copper than sheep"
+        ],
+        correct: 0,
+        sideA: { species: "🐑 Ovine (Sheep)", detail: "<strong>Extreme copper sensitivity.</strong> Hepatic accumulation culminates in acute hemolytic crisis (icterus, port-wine hemoglobinuria, gunmetal-black kidneys)." },
+        sideB: { species: "🐄 Cow / 🐖 Pig", detail: "Tolerate much higher dietary copper concentrations; swine rations often use elevated copper as a growth/gut health supplement." },
+        pearl: "Classic board triad in sheep: stressed sheep + yellow sclera + dark red urine + dark 'gunmetal' kidneys = Copper Toxicosis.",
+        ref: "Merck Veterinary Manual — Copper Poisoning in Sheep"
+      },
+      {
+        id: "bqa-neck-cow-dog",
+        group: "food",
+        pairLabel: "🐄 Cow / 🐖 Pig vs. 🐶 Dog / 🐱 Cat",
+        drug: "Intramuscular (IM) Injection Landmarks",
+        question: "Why do BQA (Beef Quality Assurance) and PQA+ guidelines require IM injections strictly in the neck triangle for cattle and pigs, unlike companion animals?",
+        options: [
+          "To prevent injection-site abscesses and tough scar tissue in high-value loin, rump, and ham meat cuts",
+          "Because cattle and pigs lack thigh musculature",
+          "Because neck muscles are completely avascular in food animals",
+          "Because dogs and cats cannot receive injections in the rear leg"
+        ],
+        correct: 0,
+        sideA: { species: "🐄 Cow / 🐖 Pig", detail: "<strong>Strictly Neck Triangle</strong> (in front of shoulder, below nuchal ligament, above vertebrae) per BQA/PQA+. Prefer SQ whenever the label permits." },
+        sideB: { species: "🐶 Dog / 🐱 Cat", detail: "Epaxial lumbar muscles or quadriceps/semimembranosus (avoiding the sciatic nerve); carcass meat quality is not a factor." },
+        pearl: "In pigs, always inject IM right behind the ear in the neck—never in the ham!",
+        ref: "BQA & PQA Plus National Guidelines"
+      },
+      {
+        id: "avian-renal-portal",
+        group: "avian",
+        pairLabel: "🐔 Avian (Chicken) vs. 🐶 Mammalian",
+        drug: "IM Injection Site & Renal Portal System",
+        question: "Why are intramuscular injections in chickens and birds given in the pectoral (breast) muscles rather than the thigh/leg muscles?",
+        options: [
+          "Venous blood from avian hindlimbs passes through the renal portal system, risking rapid first-pass renal excretion or nephrotoxicity before systemic circulation",
+          "Birds have no blood vessels in their legs",
+          "Pectoral muscles absorb drugs directly into the crop",
+          "Mammals also have an active renal portal valve in the thigh"
+        ],
+        correct: 0,
+        sideA: { species: "🐔 Avian (Chicken)", detail: "Inject IM into the <strong>pectoral (breast) muscles</strong> on either side of the keel bone, bypassing the hindlimb renal portal shunt." },
+        sideB: { species: "🐶 Dog / 🐴 Horse", detail: "Mammals lack a renal portal system; hindlimb (semimembranosus/quadriceps) and epaxial/cervical sites enter systemic venous return directly." },
+        pearl: "Same renal portal precaution applies to reptiles—always inject in the cranial half of the body!",
+        ref: "Plumb's Veterinary Drug Handbook • Avian Medicine Principles"
+      },
+      {
+        id: "mdr1-dog-cat",
+        group: "companion",
+        pairLabel: "🐶 MDR1 Herding Dog vs. 🐶 Non-MDR1 / 🐱 Cat",
+        drug: "High-Dose Ivermectin & Loperamide",
+        question: "Why can an extralabel demodex dose of Ivermectin or a standard dose of Loperamide cause coma in a Collie while a Labrador tolerates it?",
+        options: [
+          "Herding breeds frequently carry the ABCB1 (MDR1) gene deletion, impairing P-glycoprotein efflux pumps at the blood-brain barrier",
+          "Collies lack liver cytochrome P450 enzymes entirely",
+          "Ivermectin only binds GABA receptors in Collies",
+          "Cats cannot experience ivermectin neurotoxicity at any dose"
+        ],
+        correct: 0,
+        sideA: { species: "🐶 MDR1 Mutant Dog", detail: "Defective P-gp lets ivermectin, loperamide, milbemycin (high dose), acepromazine, and vincristine cross into the CNS → ataxia, blindness, coma." },
+        sideB: { species: "🐶 Wild-Type Dog", detail: "Intact blood-brain barrier P-glycoprotein actively pumps substrate drugs back out of the brain (heartworm-preventive micro-doses remain safe even in MDR1 dogs)." },
+        pearl: "Mnemonic: 'White Feet, Don't Treat' (Collies, Australian Shepherds, Shelties) — test ABCB1 before high-dose macrocyclic lactones or vinca alkaloids.",
+        ref: "WSU Veterinary Clinical Pharmacology Lab (MDR1)"
+      },
+      {
+        id: "heinz-cat-dog",
+        group: "companion",
+        pairLabel: "🐱 Feline vs. 🐶 Canine",
+        drug: "Propylene Glycol, Methylene Blue & Onion/Garlic",
+        question: "Why are cats far more susceptible to Heinz body hemolytic anemia from oxidative agents (propylene glycol, benzocaine, onions) than dogs?",
+        options: [
+          "Feline hemoglobin has 8 reactive sulfhydryl groups (vs. 4 in dogs) and a non-sinusoidal spleen that clears Heinz bodies poorly",
+          "Canine red blood cells contain nuclei that repair oxidative damage",
+          "Cats have twice the blood volume of dogs per kilogram",
+          "Dogs do not absorb propylene glycol orally"
+        ],
+        correct: 0,
+        sideA: { species: "🐱 Feline (Cat)", detail: "8 sulfhydryl groups per hemoglobin molecule make feline RBCs highly fragile to oxidants; FDA banned propylene glycol in cat food for this reason." },
+        sideB: { species: "🐶 Canine (Dog)", detail: "4 sulfhydryl groups + efficient sinusoidal spleen pitting give dogs noticeably higher resistance (though onions/garlic and zinc still cause canine hemolysis)." },
+        pearl: "Also avoid topical Benzocaine (Cetacaine) spray for feline intubation—causes rapid methemoglobinemia!",
+        ref: "Merck Veterinary Manual • Plumb's (10th Ed.)"
+      },
+      {
+        id: "amox-horse-dog",
+        group: "equine",
+        pairLabel: "🐴 Equine vs. 🐶 Canine / 🐱 Feline",
+        drug: "Oral Amoxicillin-Clavulanate",
+        question: "Why is oral Amoxicillin-Clavulanate a first-line staple in dogs and cats but avoided in adult horses?",
+        options: [
+          "Adult horses have very poor oral bioavailability for amoxicillin and face severe hindgut flora disruption/diarrhea; parenteral penicillin or ceftiofur is preferred",
+          "Horses are naturally immune to all beta-lactam sensitive bacteria",
+          "Clavulanate causes acute laminitis in dogs",
+          "Dogs can only receive amoxicillin intravenously"
+        ],
+        correct: 0,
+        sideA: { species: "🐴 Equine (Horse)", detail: "Poor oral absorption in adult horses + high risk of antibiotic-associated colitis; use IM Procaine Penicillin G, IV Potassium Penicillin, or Ceftiofur instead." },
+        sideB: { species: "🐶 Dog / 🐱 Cat", detail: "Excellent oral absorption and broad Gram-positive/anaerobic/beta-lactamase coverage for skin, UTI, and bite-wound infections." },
+        pearl: "In foals (pre-functional hindgut), oral beta-lactams are better absorbed than in adults, where parenteral routes dominate.",
+        ref: "Plumb's Veterinary Drug Handbook — Amoxicillin-Clavulanate"
+      }
+    ];
+
+    const sccState = {
+      filter: "all",
+      index: 0,
+      answered: false,
+      selectedOpt: null,
+      correctCount: 0,
+      attemptedCount: 0,
+      order: SPECIES_COMPARE_CONTRAST_BANK.map((_, i) => i)
+    };
+
+    function getFilteredSCCQuestions() {
+      const list = sccState.order.map(idx => SPECIES_COMPARE_CONTRAST_BANK[idx]);
+      return sccState.filter === "all" ? list : list.filter(q => q.group === sccState.filter);
+    }
+
+    function setSCCFilter(group) {
+      sccState.filter = group;
+      sccState.index = 0;
+      sccState.answered = false;
+      sccState.selectedOpt = null;
+      renderSpeciesCompareContrastQuiz();
+    }
+
+    function shuffleSCCQuiz() {
+      for (let i = sccState.order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [sccState.order[i], sccState.order[j]] = [sccState.order[j], sccState.order[i]];
+      }
+      sccState.index = 0;
+      sccState.answered = false;
+      sccState.selectedOpt = null;
+      renderSpeciesCompareContrastQuiz();
+    }
+
+    function answerSCCQuestion(optIdx) {
+      if (sccState.answered) return;
+      const items = getFilteredSCCQuestions();
+      const q = items[sccState.index];
+      if (!q) return;
+
+      sccState.answered = true;
+      sccState.selectedOpt = optIdx;
+      sccState.attemptedCount++;
+
+      const isRight = optIdx === q.correct;
+      if (isRight) {
+        sccState.correctCount++;
+        if (typeof appState !== "undefined") appState.score = (appState.score || 0) + 1;
+      }
+      if (typeof appState !== "undefined") {
+        appState.total = (appState.total || 0) + 1;
+      }
+      if (typeof updateLabScore === "function") updateLabScore();
+      renderSpeciesCompareContrastQuiz();
+    }
+
+    function nextSCCQuestion() {
+      const items = getFilteredSCCQuestions();
+      if (!items.length) return;
+      sccState.index = (sccState.index + 1) % items.length;
+      sccState.answered = false;
+      sccState.selectedOpt = null;
+      renderSpeciesCompareContrastQuiz();
+    }
+
+    function prevSCCQuestion() {
+      const items = getFilteredSCCQuestions();
+      if (!items.length) return;
+      sccState.index = (sccState.index - 1 + items.length) % items.length;
+      sccState.answered = false;
+      sccState.selectedOpt = null;
+      renderSpeciesCompareContrastQuiz();
+    }
+
+    function renderSpeciesCompareContrastQuiz() {
+      const sidebar = document.getElementById("labSidebar");
+      if (!sidebar) return;
+
+      const unlocked = isPaidMember();
+      const allFiltered = getFilteredSCCQuestions();
+      const FREE_PREVIEW_LIMIT = 3;
+      const accessibleItems = unlocked ? allFiltered : allFiltered.slice(0, FREE_PREVIEW_LIMIT);
+
+      if (sccState.index >= accessibleItems.length) sccState.index = 0;
+      const q = accessibleItems[sccState.index];
+
+      const filterDefs = [
+        { id: "all", label: "All (" + SPECIES_COMPARE_CONTRAST_BANK.length + ")" },
+        { id: "companion", label: "🐱 vs 🐶 Companion" },
+        { id: "equine", label: "🐴 Equine" },
+        { id: "food", label: "🐄 Food Animals" },
+        { id: "avian", label: "🐔 Avian" }
+      ];
+
+      const filterBarHtml = filterDefs.map(f =>
+        `<button class="scc-filter-pill ${sccState.filter === f.id ? "active" : ""}" onclick="setSCCFilter('${f.id}')">${f.label}</button>`
+      ).join("");
+
+      const accessBanner = unlocked
+        ? `<div style="font-size:0.75rem; color:#4ade80; font-weight:700; margin-top:4px;">✅ Full ${SPECIES_COMPARE_CONTRAST_BANK.length}-Case Cross-Species Quiz Unlocked (Student &amp; University Access)</div>`
+        : `<div style="margin-top:8px; padding:8px 10px; background:rgba(56,189,248,0.12); border:1px solid #38bdf8; border-radius:8px; font-size:0.78rem; color:#bae6fd; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+             <span><strong>Free Preview:</strong> ${FREE_PREVIEW_LIMIT} of ${SPECIES_COMPARE_CONTRAST_BANK.length} cases shown. Upgrade to Student or University membership to unlock all ${SPECIES_COMPARE_CONTRAST_BANK.length}.</span>
+             <button class="deck-btn" onclick="promptUpgradeForLockedFeature('Full 20-Case Species Compare & Contrast Quiz', false)">Unlock All 20 →</button>
+           </div>`;
+
+      const optionsHtml = q.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        let prefix = String.fromCharCode(65 + idx) + ". ";
+        if (sccState.answered) {
+          if (idx === q.correct) { cls += " correct"; prefix = "✅ "; }
+          else if (idx === sccState.selectedOpt) { cls += " wrong"; prefix = "❌ "; }
+        }
+        return `<button class="${cls}" ${sccState.answered ? "disabled" : ""} onclick="answerSCCQuestion(${idx})">${prefix}${opt}</button>`;
+      }).join("");
+
+      let feedbackHtml = "";
+      if (sccState.answered) {
+        const isRight = sccState.selectedOpt === q.correct;
+        feedbackHtml = `
+          <div class="feedback-box show ${isRight ? "ok" : "err"}" style="margin-top:12px;">
+            <div style="font-weight:900; font-size:0.92rem;">
+              ${isRight ? "✅ Correct Species Distinction!" : "❌ Review Species Comparison"}
+            </div>
+            <div class="scc-pair-grid">
+              <div class="scc-side-card">
+                <div style="font-weight:800; color:#38bdf8; margin-bottom:4px;">${q.sideA.species}</div>
+                <div>${q.sideA.detail}</div>
+              </div>
+              <div class="scc-side-card">
+                <div style="font-weight:800; color:#fbbf24; margin-bottom:4px;">${q.sideB.species}</div>
+                <div>${q.sideB.detail}</div>
+              </div>
+            </div>
+            <div style="font-size:0.82rem; margin-top:6px;"><strong>🎯 Board Takeaway:</strong> ${q.pearl}</div>
+            <div style="font-size:0.74rem; color:#cbd5e1; margin-top:6px; padding-top:6px; border-top:1px solid rgba(148,163,184,0.25);">
+              <strong>📚 Reference:</strong> ${q.ref}
+            </div>
+          </div>
+        `;
+      }
+
+      sidebar.innerHTML = `
+        <div class="clin-card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
+            <div>
+              <span style="background:rgba(56,189,248,0.16); color:#38bdf8; border:1px solid #0284c7; padding:2px 8px; border-radius:999px; font-size:0.7rem; font-weight:800;">
+                ⚖️ SPECIES COMPARE &amp; CONTRAST QUIZ
+              </span>
+              <h3 style="margin-top:6px; font-size:1.08rem; color:#ffffff;">Cross-Species Pharmacology Differences</h3>
+            </div>
+            <div style="text-align:right; font-size:0.78rem; color:#94a3b8;">
+              <div>Quiz Score: <strong style="color:#4ade80;">${sccState.correctCount} / ${sccState.attemptedCount}</strong></div>
+              <div>Case <strong>${sccState.index + 1}</strong> of <strong>${accessibleItems.length}</strong></div>
+            </div>
+          </div>
+          ${accessBanner}
+          <div class="scc-filter-row">
+            ${filterBarHtml}
+            <button class="scc-filter-pill" onclick="shuffleSCCQuiz()" title="Shuffle Question Order">🔀 Shuffle</button>
+          </div>
+        </div>
+
+        <div class="clin-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+            <span style="background:#0f172a; border:1px solid #38bdf8; color:#7dd3fc; padding:3px 9px; border-radius:6px; font-size:0.76rem; font-weight:800;">
+              ${q.pairLabel}
+            </span>
+            <span style="font-size:0.8rem; font-weight:800; color:#fde047;">💊 ${q.drug}</span>
+          </div>
+
+          <div style="font-size:0.93rem; font-weight:700; color:#f8fafc; line-height:1.45; margin-bottom:6px;">
+            ${q.question}
+          </div>
+
+          <div>${optionsHtml}</div>
+          ${feedbackHtml}
+
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:14px;">
+            <button class="deck-btn" onclick="prevSCCQuestion()">← Previous Case</button>
+            <button class="btn-primary" style="background:#0284c7; padding:8px 14px; font-size:0.84rem;" onclick="nextSCCQuestion()">
+              ${sccState.answered ? "Next Species Case →" : "Skip Case →"}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function downloadProOSCEStudyGuide(speciesKey) {
+      if (!isUniversityProMember()) {
+        promptUpgradeForLockedFeature("University Pro OSCE Study Guide Export", true);
+        return;
+      }
+      const sp = (typeof speciesDatabase !== "undefined" && speciesDatabase[speciesKey]) ? speciesDatabase[speciesKey] : null;
+      if (!sp) return;
+      const meds = sp.medications || [];
+
+      let content = "";
+      content += "====================================================================\n";
+      content += "VETDOSE 3D — UNIVERSITY PRO OSCE & 3D DOSING WORKBENCH STUDY GUIDE\n";
+      content += "SPECIES: " + sp.label + " (" + sp.categoryLabel + ")\n";
+      content += "TOTAL MEDICATIONS INCLUDED: " + meds.length + "\n";
+      content += "DISCLAIMER: EDUCATIONAL & BOARD-PREP STUDY USE ONLY (NAPLEX/NAVLE/VTNE)\n";
+      content += "NOT FOR CLINICAL DIAGNOSIS OR PATIENT PRESCRIBING.\n";
+      content += "====================================================================\n\n";
+
+      content += "1. 3D ANATOMICAL ADMINISTRATION LANDMARKS (" + sp.label + ")\n";
+      content += "--------------------------------------------------------------------\n";
+      (sp.hotspots || []).forEach(h => {
+        content += "- [" + h.route + "] " + h.label + ": " + h.desc + "\n";
+      });
+
+      content += "\n2. UNIVERSITY PRO 3-POINT OSCE CHECKLIST (PER MEDICATION)\n";
+      content += "--------------------------------------------------------------------\n";
+      content += "Point 1: Select the exact instrument & dosage form (Syringe/Tablet/Ophthalmic/Otic).\n";
+      content += "Point 2: Calculate & physically measure target dose (mL on syringe plunger or exact tablet count).\n";
+      content += "Point 3: Administer on the correct 3D anatomical landmark and verify contraindications.\n\n";
+
+      content += "3. FORMULARY OSCE STUDY CARDS (" + meds.length + " MEDICATIONS)\n";
+      content += "--------------------------------------------------------------------\n";
+      meds.forEach((m, idx) => {
+        content += (idx + 1) + ". " + m.name + " [" + (m.drugClass || "Veterinary Agent") + "]\n";
+        content += "   Form / Route: " + (m.dosageForm || m.route) + " — " + (m.routeFull || m.route) + "\n";
+        if (m.rationale) content += "   OSCE Administration Rationale: " + m.rationale + "\n";
+        if (m.contraindicationSummary) content += "   Contraindication / Trap Alert: " + m.contraindicationSummary + "\n";
+        if (m.reference) content += "   Primary Reference: " + m.reference + "\n";
+        content += "\n";
+      });
+
+      content += "====================================================================\n";
+      content += "4. CROSS-SPECIES COMPARE & CONTRAST HIGH-YIELD PEARLS\n";
+      content += "--------------------------------------------------------------------\n";
+      SPECIES_COMPARE_CONTRAST_BANK.forEach((item, i) => {
+        content += (i + 1) + ". " + item.drug + " (" + item.pairLabel + "): " + item.pearl + "\n";
+      });
+      content += "====================================================================\n";
+
+      const blob = new Blob([content], { type: "text/plain; charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "VetDose3D_UNIVERSITY_PRO_OSCE_" + speciesKey.toUpperCase() + ".txt";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function injectProStudyGuideCard() {
+      const sidebar = document.getElementById("labSidebar");
+      if (!sidebar || document.getElementById("proTrayGuidePanel")) return;
+
+      const spLabel = (typeof speciesDatabase !== "undefined" && speciesDatabase[appState.species])
+        ? speciesDatabase[appState.species].label
+        : "Current Species";
+
+      const panel = document.createElement("div");
+      panel.id = "proTrayGuidePanel";
+      panel.className = "pro-guide-card";
+      panel.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+          <span style="background:linear-gradient(135deg,#ca8a04,#facc15); color:#0f172a; padding:2px 8px; border-radius:999px; font-size:0.68rem; font-weight:900;">
+            ★ UNIVERSITY PRO OSCE STUDY GUIDE
+          </span>
+          <span style="font-size:0.74rem; color:#fde68a; font-weight:700;">3-Point OSCE Active</span>
+        </div>
+        <div style="font-size:0.81rem; color:#e2e8f0; line-height:1.45; margin-bottom:10px;">
+          Export the complete <strong>University Pro OSCE Study Guide</strong> for <strong>${spLabel}</strong>—including 3D landmarks, administration rationales, contraindication alerts, and all 20 cross-species compare &amp; contrast pearls.
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-plan btn-plan-pro-gold" style="width:auto; flex:1; padding:8px 12px; font-size:0.8rem;" onclick="downloadProOSCEStudyGuide(appState.species)">
+            📥 Download Pro OSCE Study Guide (.txt)
+          </button>
+          <button type="button" class="deck-btn" style="border-color:#eab308; color:#fde047;" onclick="setLabMode('compare', document.querySelector('.lab-tab[data-tab=\\'compare\\']'))">
+            ⚖️ Open Species Quiz
+          </button>
+        </div>
+      `;
+      sidebar.appendChild(panel);
+    }
+
+    (function upgradeLabTabsForProAndSpeciesQuiz() {
+      let activeLabTabOverride = "tray";
+      const origSetLabMode = typeof setLabMode === "function" ? setLabMode : null;
+      const origRenderLabSidebar = typeof renderLabSidebar === "function" ? renderLabSidebar : null;
+      const origOpenLab = typeof openLab === "function" ? openLab : null;
+
+      function highlightLabTab(tabName) {
+        document.querySelectorAll(".lab-tab").forEach(btn => {
+          btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
+        });
+      }
+
+      if (origOpenLab) {
+        window.openLab = function(mode, species) {
+          activeLabTabOverride = mode || "tray";
+          return origOpenLab(mode, species);
+        };
+      }
+
+      if (origSetLabMode) {
+        window.setLabMode = function(mode, btn) {
+          if (mode === "pro_tray") {
+            if (!isUniversityProMember()) {
+              promptUpgradeForLockedFeature("University Pro 3D Study Tray & Pro OSCE Study Guide", true);
+              return;
+            }
+            activeLabTabOverride = "pro_tray";
+            if (typeof appState !== "undefined") appState.pro3dMode = true;
+            origSetLabMode("tray", btn);
+            highlightLabTab("pro_tray");
+            const instr = document.getElementById("viewerInstruction");
+            if (instr) {
+              instr.textContent = "University Pro OSCE Mode • Step 1: Pick Up Instrument • Step 2: Measure Exact Dose • Step 3: Click 3D Landmark.";
+            }
+            injectProStudyGuideCard();
+            return;
+          }
+
+          if (mode === "compare") {
+            activeLabTabOverride = "compare";
+            highlightLabTab("compare");
+            const instr = document.getElementById("viewerInstruction");
+            if (instr) {
+              instr.textContent = "Species Compare & Contrast Quiz • Test high-yield multi-species pharmacology differences (e.g., Cat Prednisolone vs. Dog Prednisone).";
+            }
+            renderSpeciesCompareContrastQuiz();
+            return;
+          }
+
+          activeLabTabOverride = mode;
+          if (mode === "tray" && typeof appState !== "undefined") {
+            appState.pro3dMode = false;
+          }
+          origSetLabMode(mode, btn);
+          highlightLabTab(mode);
+        };
+      }
+
+      if (origRenderLabSidebar) {
+        window.renderLabSidebar = function() {
+          if (activeLabTabOverride === "compare") {
+            highlightLabTab("compare");
+            renderSpeciesCompareContrastQuiz();
+            return;
+          }
+          if (activeLabTabOverride === "pro_tray") {
+            if (typeof appState !== "undefined") appState.pro3dMode = true;
+            origRenderLabSidebar();
+            highlightLabTab("pro_tray");
+            injectProStudyGuideCard();
+            return;
+          }
+          origRenderLabSidebar();
+        };
+      }
     })();
 
     // Initialize UI
