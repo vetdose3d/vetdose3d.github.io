@@ -819,7 +819,107 @@
       line-height: 1.45;
     }
     .be-review-item.ok { border-left: 4px solid #22c55e; }
-    .be-review-item.err { border-left: 4px solid #ef4444; }
+.be-review-item.err { border-left: 4px solid #ef4444; }
+    .rx-subtabs {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .rx-label-card {
+      background: #fefdf8;
+      color: #0f172a;
+      border: 2px solid #cbd5e1;
+      border-top: 8px solid #16325c;
+      border-radius: 10px;
+      padding: 13px 14px;
+      margin: 10px 0;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+    .rx-label-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1.5px dashed #94a3b8;
+      padding-bottom: 7px;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+    .rx-clinic-name {
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: #16325c;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .rx-num-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .rx-drug-line {
+      font-size: 0.98rem;
+      font-weight: 900;
+      color: #0f172a;
+      margin: 6px 0 3px;
+    }
+    .rx-sig-box {
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      padding: 7px 9px;
+      margin: 7px 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.83rem;
+      font-weight: 800;
+      color: #1e3a8a;
+    }
+    .rx-aux-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 7px;
+    }
+    .rx-aux-sticker {
+      font-size: 0.68rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.3px;
+    }
+    .rx-aux-yellow { background: #fef08a; color: #713f12; border: 1px solid #ca8a04; }
+    .rx-aux-blue { background: #dbeafe; color: #1e3a8a; border: 1px solid #3b82f6; }
+    .rx-aux-red { background: #fee2e2; color: #991b1b; border: 1px solid #dc2626; }
+    .rx-chart-strip {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid #38bdf8;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.79rem;
+      color: #e2e8f0;
+      line-height: 1.45;
+    }
+    .sig-cheat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+      margin-top: 8px;
+      font-size: 0.74rem;
+    }
+    .sig-cheat-item {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 5px 7px;
+      color: #cbd5e1;
+    }
+    .sig-cheat-item strong { color: #fde047; font-family: ui-monospace, monospace; }
     .lab-tab {
       background: #1e293b;
       color: #e2e8f0;
@@ -1610,6 +1710,7 @@
           <button class="lab-tab pro-tab" data-tab="pro_tray" onclick="setLabMode('pro_tray', this)">★ Pro Study Tray &amp; Guide</button>
           <button class="lab-tab pro-tab" data-tab="math" onclick="setLabMode('math', this)">★ 🧮 Dose Math</button>
           <button class="lab-tab pro-tab" data-tab="board_exam" onclick="setLabMode('board_exam', this)">★ ⏱️ Board Exam Simulator</button>
+          <button class="lab-tab pro-tab" data-tab="rx_lab" onclick="setLabMode('rx_lab', this)">★ 🏷️ Rx &amp; Sig Lab</button>
         </div>
       </div>
 
@@ -5648,7 +5749,22 @@ if (mode === "picker") {
             return;
           }
 
-  if (mode === "board_exam") {
+if (mode === "rx_lab") {
+            if (!isUniversityProMember()) {
+              promptUpgradeForLockedFeature("University Pro Rx & Sig Label Verification Lab", true);
+              return;
+            }
+            activeLabTabOverride = "rx_lab";
+            highlightLabTab("rx_lab");
+            const instr = document.getElementById("viewerInstruction");
+            if (instr) {
+              instr.textContent = "University Pro Rx & Sig Label Lab • Audit simulated veterinary prescriptions, spot dispensing errors, and decode Sig abbreviations.";
+            }
+            renderRxSigLab();
+            return;
+          }
+
+          if (mode === "board_exam") {
             if (!isUniversityProMember()) {
               promptUpgradeForLockedFeature("University Pro Timed Board Exam Simulator & OSCE Transcript", true);
               return;
@@ -5698,9 +5814,7 @@ if (mode === "picker") {
         };
       }
 
-    if (origRenderLabSidebar) {
-        window.renderLabSidebar = function() {
-          if ((activeLabTabOverride === "pro_tray" || activeLabTabOverride === "math" || activeLabTabOverride === "board_exam") && !isUniversityProMember()) {
+if ((activeLabTabOverride === "pro_tray" || activeLabTabOverride === "math" || activeLabTabOverride === "board_exam" || activeLabTabOverride === "rx_lab") && !isUniversityProMember()) {
             activeLabTabOverride = "tray";
             if (typeof appState !== "undefined") {
               appState.pro3dMode = false;
@@ -5708,6 +5822,11 @@ if (mode === "picker") {
             }
             highlightLabTab("tray");
             origRenderLabSidebar();
+            return;
+          }
+          if (activeLabTabOverride === "rx_lab") {
+            highlightLabTab("rx_lab");
+            renderRxSigLab();
             return;
           }
           if (activeLabTabOverride === "board_exam") {
@@ -6454,6 +6573,718 @@ if (mode === "picker") {
             </div>
           </div>
           ${reviewHtml}
+        </div>
+      `;
+    }
+/* ============================================================================
+       UNIVERSITY PRO: RX & SIG LABEL VERIFICATION LAB
+       ============================================================================ */
+    const RX_VERIFY_CASES = [
+      {
+        id: "rx-01",
+        rxNum: "RX-40182",
+        species: "🐱 Feline (Cat)",
+        patient: "Whiskers (DSH Cat, 4.5 kg)",
+        chartNote: "Indoor/outdoor cat presenting with flea allergy dermatitis. No concurrent meds.",
+        drug: "Permethrin 45% Topical Spot-On",
+        qty: "3 tubes (1.0 mL each)",
+        refills: "0",
+        sig: "Apply 1 tube topically between shoulder blades q30d for fleas",
+        aux: [{ text: "FOR EXTERNAL USE ONLY", cls: "rx-aux-yellow" }],
+        options: [
+          "🛑 REJECT — Concentrated permethrin is strictly contraindicated in cats (fatal pyrethroid neurotoxicity/seizures)",
+          "✅ APPROVE — Safe and accurate feline monthly flea prevention",
+          "🛑 REJECT — Frequency should be q7d instead of q30d",
+          "🛑 REJECT — Must be given orally rather than topically"
+        ],
+        correct: 0,
+        verdict: "REJECT / HOLD — CRITICAL SPECIES TOXICITY",
+        rationale: "Concentrated canine permethrin spot-on products (45–65%) cause severe tremors, hyperthermia, and seizures in cats due to impaired hepatic glucuronidation. Switch to a feline-labeled isoxazoline or selamectin/fluralaner product.",
+        counseling: "Auxiliary check: Always verify species-specific ectoparasiticide labeling and keep cats separated from permethrin-treated dogs until dry.",
+        ref: "ASPCA Poison Control • FDA DailyMed Animal Labels"
+      },
+      {
+        id: "rx-02",
+        rxNum: "RX-40215",
+        species: "🐶 Canine (Dog)",
+        patient: "Bella (Labrador Retriever, 25 kg)",
+        chartNote: "Superficial bacterial pyoderma. Normal renal/hepatic panel; no beta-lactam allergy.",
+        drug: "Cephalexin 500 mg Capsules",
+        qty: "#28 capsules",
+        refills: "0",
+        sig: "i cap PO q12h x 14d c food",
+        aux: [
+          { text: "FINISH ALL MEDICATION", cls: "rx-aux-blue" },
+          { text: "GIVE WITH FOOD", cls: "rx-aux-yellow" }
+        ],
+        options: [
+          "✅ APPROVE — Correct drug, 20 mg/kg q12h dose, exact 28-capsule quantity, and valid auxiliary labels",
+          "🛑 REJECT — Quantity should be #14 capsules for a 14-day course",
+          "🛑 REJECT — Cephalexin is strictly contraindicated in dogs",
+          "🛑 REJECT — Must be given on an empty stomach only"
+        ],
+        correct: 0,
+        verdict: "APPROVE & DISPENSE — ACCURATE PRESCRIPTION",
+        rationale: "25 kg × 20 mg/kg = 500 mg (1 capsule) per dose, twice daily (q12h) for 14 days = 28 capsules total. Standard first-line canine pyoderma dose is 15–30 mg/kg PO q12h.",
+        counseling: "Plain Sig: Give 1 capsule by mouth every 12 hours for 14 days with food. Complete the full course even if skin lesions clear early.",
+        ref: "Plumb's Veterinary Drug Handbook (10th Ed.) — Cephalexin"
+      },
+      {
+        id: "rx-03",
+        rxNum: "RX-40249",
+        species: "🐱 Feline (Cat)",
+        patient: "Milo (Maine Coon Cat, 5.0 kg)",
+        chartNote: "Biopsy-confirmed feline inflammatory bowel disease (IBD). Starting anti-inflammatory steroid.",
+        drug: "Prednisone 5 mg Scored Tablets",
+        qty: "#14 tablets",
+        refills: "1",
+        sig: "i tab PO q24h x 14d",
+        aux: [{ text: "DO NOT STOP ABRUPTLY", cls: "rx-aux-yellow" }],
+        options: [
+          "🛑 REJECT — Contact prescriber to switch from Prednisone to active Prednisolone (cats poorly convert/absorb Prednisone)",
+          "✅ APPROVE — Prednisone is preferred over Prednisolone in cats",
+          "🛑 REJECT — Dose of 1 mg/kg/day is a 10x lethal overdose",
+          "🛑 REJECT — Glucocorticoids must never be given orally to cats"
+        ],
+        correct: 0,
+        verdict: "REJECT / CLARIFY — SPECIES PRODRUG MISMATCH",
+        rationale: "Prednisone is a prodrug requiring hepatic 11-beta-HSD activation to prednisolone. Cats exhibit poor oral absorption and unreliable hepatic conversion of prednisone—dispense Prednisolone 5 mg tablets instead after prescriber authorization.",
+        counseling: "Feline & Equine pearl: Always verify Prednisolone (active form) rather than Prednisone on cat and horse scripts.",
+        ref: "Plumb's Veterinary Drug Handbook — Prednisone / Prednisolone"
+      },
+      {
+        id: "rx-04",
+        rxNum: "RX-40301",
+        species: "🐱 Feline (Cat)",
+        patient: "Luna (Siamese Cat, 4.0 kg)",
+        chartNote: "Complicated urinary tract infection; culture susceptible to fluoroquinolones.",
+        drug: "Enrofloxacin (Baytril) 68 mg Tablets",
+        qty: "#7 tablets",
+        refills: "0",
+        sig: "i tab PO q24h x 7d",
+        aux: [{ text: "FINISH FULL COURSE", cls: "rx-aux-blue" }],
+        options: [
+          "🛑 REJECT — Dose is 17 mg/kg/day, far exceeding the 5 mg/kg/day feline ceiling (risk of irreversible retinal blindness)",
+          "✅ APPROVE — 68 mg once daily is standard for a 4 kg cat",
+          "🛑 REJECT — Enrofloxacin must be dosed q6h in cats",
+          "🛑 REJECT — Fluoroquinolones cannot treat urinary tract infections"
+        ],
+        correct: 0,
+        verdict: "REJECT / HOLD — FELINE RETINAL TOXICITY OVERDOSE",
+        rationale: "68 mg ÷ 4.0 kg = 17 mg/kg/day. In cats, Enrofloxacin must NOT exceed 5 mg/kg/day (max 20 mg/day for a 4 kg cat) due to ABCG2 retinal transporter deficiency causing acute, often permanent blindness. Recommend 22.7 mg tablet (under 5 mg/kg) or marbofloxacin/pradofloxacin.",
+        counseling: "Check every feline enrofloxacin script against the strict ≤5 mg/kg/day safety cap.",
+        ref: "FDA DailyMed Baytril Label • Plumb's (10th Ed.)"
+      },
+      {
+        id: "rx-05",
+        rxNum: "RX-40377",
+        species: "🐄 Bovine (Dairy Cow)",
+        patient: "Bessie (Lactating Holstein Cow, 4 yrs, 650 kg)",
+        chartNote: "Mild stifle lameness in milking herd cow. Farmer requesting oral pain relief.",
+        drug: "Phenylbutazone 1 g Tablets",
+        qty: "#6 tablets",
+        refills: "0",
+        sig: "ii tabs PO q24h x 3d",
+        aux: [{ text: "FOR VETERINARY USE ONLY", cls: "rx-aux-yellow" }],
+        options: [
+          "🛑 REJECT — Phenylbutazone is strictly PROHIBITED by FDA/AMDUCA in female dairy cattle ≥ 20 months of age",
+          "✅ APPROVE — Legal with a 24-hour milk withdrawal sticker",
+          "🛑 REJECT — Dose should be doubled to 4 tablets daily",
+          "🛑 REJECT — Phenylbutazone is only banned in horses"
+        ],
+        correct: 0,
+        verdict: "REJECT / ILLEGAL EXTRALABEL USE — AMDUCA VIOLATION",
+        rationale: "Under FDA AMDUCA (21 CFR 530.41), Phenylbutazone is strictly prohibited in female dairy cattle 20 months of age or older due to prolonged tissue/milk residues and idiosyncratic aplastic anemia risk in humans. Discuss labeled Flunixin Meglumine (strictly IV with required milk/meat WDI) or Meloxicam with FARAD guidance.",
+        counseling: "Never dispense AMDUCA-prohibited agents for lactating dairy cattle.",
+        ref: "FARAD & FDA AMDUCA (21 CFR 530.41)"
+      },
+      {
+        id: "rx-06",
+        rxNum: "RX-40412",
+        species: "🐶 Canine (Dog)",
+        patient: "Rocky (Boxer, 18 kg)",
+        chartNote: "Diagnosis: Superficial LEFT corneal ulcer (OS) confirmed via fluorescein stain.",
+        drug: "Ofloxacin 0.3% Ophthalmic Solution",
+        qty: "1 bottle (5 mL)",
+        refills: "0",
+        sig: "i gtt OD q6h x 7d",
+        aux: [{ text: "FOR THE EYE — DO NOT TOUCH TIP", cls: "rx-aux-blue" }],
+        options: [
+          "🛑 REJECT — Wrong-site error: label says OD (right eye), but patient's corneal ulcer is in the LEFT eye (OS)",
+          "✅ APPROVE — OD means left eye and matches the chart",
+          "🛑 REJECT — Ofloxacin is an otic drop and cannot enter the eye",
+          "🛑 REJECT — Must add topical dexamethasone to heal corneal ulcers faster"
+        ],
+        correct: 0,
+        verdict: "REJECT / CORRECT — WRONG-EYE ABBREVIATION (OD vs. OS)",
+        rationale: "OD = Oculus Dexter (Right Eye); OS = Oculus Sinister (Left Eye). Dispensing OD would direct the owner to treat the healthy right eye instead of the ulcerated left eye. Also note: never apply topical corticosteroids to a corneal ulcer.",
+        counseling: "Always write out 'LEFT EYE' or 'RIGHT EYE' in plain English on client-facing labels to prevent eye-drop errors.",
+        ref: "ISMP Error-Prone Abbreviations • Plumb's"
+      },
+      {
+        id: "rx-07",
+        rxNum: "RX-40460",
+        species: "🐶 Canine (Dog)",
+        patient: "Max (Beagle, 10 kg)",
+        chartNote: "Acute uncomplicated vomiting after dietary indiscretion; radiographs rule out obstruction.",
+        drug: "Maropitant (Cerenia) 24 mg Tablets",
+        qty: "#4 tablets",
+        refills: "0",
+        sig: "i tab PO q24h x 4d for acute vomiting",
+        aux: [{ text: "MAY GIVE WITH SMALL AMOUNT OF FOOD", cls: "rx-aux-yellow" }],
+        options: [
+          "✅ APPROVE — Matches FDA canine acute-vomiting weight band (24 mg tab for 8.1–12 kg; ≤ 5 consecutive days)",
+          "🛑 REJECT — Maropitant must be dosed every 4 hours",
+          "🛑 REJECT — Exceeds the maximum 2-day canine therapy limit",
+          "🛑 REJECT — 24 mg is an adult equine dose only"
+        ],
+        correct: 0,
+        verdict: "APPROVE & DISPENSE — ACCURATE PRESCRIPTION",
+        rationale: "Canine oral Maropitant for acute vomiting is dosed at 2 mg/kg PO q24h for up to 5 consecutive days; FDA weight-band tables assign one 24 mg tablet daily for dogs weighing 8.1–12 kg (2.4 mg/kg for a 10 kg dog).",
+        counseling: "Plain Sig: Give 1 tablet by mouth once every 24 hours for 4 days. Wrap in a small treat (avoid tightly wrapping in cheese/fatty meat if delayed dissolution is a concern).",
+        ref: "FDA DailyMed Cerenia Label • Plumb's (10th Ed.)"
+      },
+      {
+        id: "rx-08",
+        rxNum: "RX-40504",
+        species: "🐴 Equine (Horse)",
+        patient: "Duke (Quarter Horse Gelding, 500 kg)",
+        chartNote: "Submandibular abscess drainage; requesting oral broad-spectrum antibiotic.",
+        drug: "Clindamycin 300 mg Capsules",
+        qty: "#140 capsules",
+        refills: "0",
+        sig: "x caps PO q12h x 7d",
+        aux: [{ text: "FINISH ALL MEDICATION", cls: "rx-aux-blue" }],
+        options: [
+          "🛑 REJECT — Oral lincosamides (Clindamycin) are strictly contraindicated in adult horses (fatal hindgut enterocolitis)",
+          "✅ APPROVE — Standard safe oral antibiotic for equine abscesses",
+          "🛑 REJECT — Dose should be increased to 20 capsules q12h",
+          "🛑 REJECT — Clindamycin causes acute copper hemolysis in horses"
+        ],
+        correct: 0,
+        verdict: "REJECT / HOLD — FATAL EQUINE HINDGUT COLITIS RISK",
+        rationale: "Clindamycin and Lincomycin destroy beneficial cecal/colonic anaerobic flora in horses, triggering Clostridium difficile/perfringens overgrowth and often fatal pseudomembranous colitis. Contact prescriber for safe equine options (e.g., TMS or parenteral beta-lactam).",
+        counseling: "Never dispense oral lincosamides or macrolides to adult horses or hindgut-fermenting pocket pets.",
+        ref: "Plumb's Veterinary Drug Handbook — Clindamycin"
+      },
+      {
+        id: "rx-09",
+        rxNum: "RX-40538",
+        species: "🐄 Bovine (Beef Steer)",
+        patient: "Steer #412 (Angus Feeder, 400 kg)",
+        chartNote: "Bovine Respiratory Disease (BRD) treatment in commercial beef cattle entering food chain.",
+        drug: "Florfenicol (Nuflor) 300 mg/mL Injectable",
+        qty: "100 mL multi-dose vial",
+        refills: "0",
+        sig: "Inject 53 mL SQ in one spot in the rump once",
+        aux: [{ text: "FOR ANIMAL USE ONLY", cls: "rx-aux-yellow" }],
+        options: [
+          "🛑 REJECT — Violates BQA (must inject in neck, max 10 mL/site) AND omits mandatory FDA 38-day slaughter withdrawal time",
+          "✅ APPROVE — Single 53 mL rump injection is fastest and requires no withdrawal time",
+          "🛑 REJECT — Florfenicol is prohibited in all beef cattle under AMDUCA",
+          "🛑 REJECT — Florfenicol must be given orally in drinking water"
+        ],
+        correct: 0,
+        verdict: "REJECT / HOLD — MISSING WITHDRAWAL TIME & BQA VIOLATION",
+        rationale: "Two major errors: (1) Food-animal labels MUST state the meat withdrawal interval (38 days SQ for Florfenicol 40 mg/kg). (2) BQA guidelines strictly prohibit rump injections and cap volume at 10 mL per neck site (split 53 mL into 6 neck sites).",
+        counseling: "Every food-animal prescription requires explicit Meat/Milk Withdrawal Interval (WDI) documentation per FDA/FARAD.",
+        ref: "FDA DailyMed Nuflor Label • BQA & FARAD Guidelines"
+      },
+      {
+        id: "rx-10",
+        rxNum: "RX-40591",
+        species: "🐶 Canine (Dog)",
+        patient: "Lassie (Rough Collie, 22 kg — MDR1 mutant/mutant)",
+        chartNote: "Acute watery diarrhea; owner requests anti-motility medication. Chart notes homozygous ABCB1-1Δ (MDR1) mutation.",
+        drug: "Loperamide 2 mg Tablets",
+        qty: "#9 tablets",
+        refills: "0",
+        sig: "i tab PO q8h PRN diarrhea",
+        aux: [{ text: "DISCONTINUE IF LETHARGY OCCURS", cls: "rx-aux-yellow" }],
+        options: [
+          "🛑 REJECT — Loperamide is a P-glycoprotein substrate causing severe neurotoxicity/coma in MDR1 (ABCB1) Collies",
+          "✅ APPROVE — Safe OTC anti-diarrheal in all MDR1-mutant breeds",
+          "🛑 REJECT — Loperamide only works in cats",
+          "🛑 REJECT — Must be injected IV for acute diarrhea"
+        ],
+        correct: 0,
+        verdict: "REJECT / HOLD — MDR1 (ABCB1) GENETIC CONTRAINDICATION",
+        rationale: "Homozygous MDR1-mutant Collies lack functional blood-brain barrier P-glycoprotein efflux pumps. Even standard oral Loperamide doses cross into the CNS and produce severe opioid neurotoxicity (ataxia, stupor, respiratory depression).",
+        counseling: "Screen herding breeds (Collie, Aussie, Sheltie) for MDR1 substrates: loperamide, high-dose ivermectin, acepromazine, butorphanol, vincristine.",
+        ref: "WSU Veterinary Clinical Pharmacology Lab (MDR1)"
+      },
+      {
+        id: "rx-11",
+        rxNum: "RX-40622",
+        species: "🐱 Feline (Cat)",
+        patient: "Cleo (Domestic Shorthair Cat, 4.0 kg)",
+        chartNote: "Post-operative dental extraction analgesia; owner trained on buccal syringe technique.",
+        drug: "Buprenorphine 0.3 mg/mL Oral Syringes",
+        qty: "6 pre-filled 1 mL syringes (0.27 mL each)",
+        refills: "0",
+        sig: "0.27 mL OTM (cheek pouch) q8-12h PRN pain",
+        aux: [
+          { text: "CONTROLLED SUBSTANCE — CIII", cls: "rx-aux-red" },
+          { text: "DO NOT SWALLOW — APPLY TO GUMS", cls: "rx-aux-blue" }
+        ],
+        options: [
+          "✅ APPROVE — Correct 0.02 mg/kg OTM feline dose (0.08 mg = 0.27 mL), CIII warning, and buccal counseling",
+          "🛑 REJECT — Buprenorphine cannot be absorbed transmucosally in cats",
+          "🛑 REJECT — Dose is a 10x overdose for a 4 kg cat",
+          "🛑 REJECT — Buprenorphine is not a controlled substance"
+        ],
+        correct: 0,
+        verdict: "APPROVE & DISPENSE — ACCURATE PRESCRIPTION",
+        rationale: "4.0 kg × 0.02 mg/kg = 0.08 mg ÷ 0.3 mg/mL = 0.27 mL. Alkaline feline saliva (~pH 8–9) gives buprenorphine high oral transmucosal (OTM) bioavailability. Controlled substance (Schedule III) auxiliary labeling is properly included.",
+        counseling: "Plain Sig: Squirt 0.27 mL gently into the cheek pouch (between gums and cheek) every 8–12 hours as needed for pain.",
+        ref: "AAHA Pain Management Guidelines • Plumb's (10th Ed.)"
+      },
+      {
+        id: "rx-12",
+        rxNum: "RX-40689",
+        species: "🐑 Ovine (Sheep)",
+        patient: "Ewe #19 (Suffolk Sheep, 65 kg)",
+        chartNote: "Owner wants to supplement trace minerals during late gestation.",
+        drug: "Bovine High-Copper Trace Mineral Bolus (12.5 g CuO)",
+        qty: "#1 bolus",
+        refills: "0",
+        sig: "i bolus PO once via balling gun",
+        aux: [{ text: "MINERAL SUPPLEMENT", cls: "rx-aux-yellow" }],
+        options: [
+          "🛑 REJECT — Cattle copper boluses cause fatal hepatic copper accumulation and acute hemolytic crisis in sheep",
+          "✅ APPROVE — Sheep and cattle share identical copper requirements",
+          "🛑 REJECT — Boluses must be injected subcutaneously in sheep",
+          "🛑 REJECT — Sheep require 5x higher copper levels than cattle"
+        ],
+        correct: 0,
+        verdict: "REJECT / HOLD — FATAL OVINE COPPER TOXICOSIS",
+        rationale: "Sheep have an extraordinarily narrow copper tolerance compared to cattle and swine. Cattle trace mineral supplements rapidly accumulate in ovine hepatocytes and trigger sudden fatal intravascular hemolysis (icterus, port-wine urine, gunmetal kidneys).",
+        counseling: "Always dispense sheep-specific (low-copper / no added copper) trace mineral formulations.",
+        ref: "Merck Veterinary Manual — Copper Poisoning in Sheep"
+      }
+    ];
+
+    const SIG_DECODE_CASES = [
+      {
+        sig: "i tab PO q12h x 14d c food",
+        context: "🐶 Canine Amoxicillin-Clavulanate 250 mg",
+        options: [
+          "Give 1 tablet by mouth every 12 hours for 14 days with food",
+          "Give 1 tablet by mouth once daily for 14 days on an empty stomach",
+          "Give 2 tablets by mouth every 12 hours for 4 days with food",
+          "Insert 1 tablet rectally every 12 hours for 14 days"
+        ],
+        correct: 0,
+        explain: "i = 1, PO = by mouth, q12h = every 12 hours, x 14d = for 14 days, c = with (cum)."
+      },
+      {
+        sig: "ii gtt OS q6h x 7d",
+        context: "🐶 Canine Ofloxacin 0.3% Ophthalmic Solution",
+        options: [
+          "Instill 2 drops into the LEFT eye every 6 hours for 7 days",
+          "Instill 2 drops into the RIGHT eye every 6 hours for 7 days",
+          "Instill 2 drops into BOTH ears every 6 hours for 7 days",
+          "Instill 1 drop into BOTH eyes every 8 hours for 7 days"
+        ],
+        correct: 0,
+        explain: "ii = 2, gtt = drops, OS = Oculus Sinister (left eye), q6h = every 6 hours."
+      },
+      {
+        sig: "iii gtt AU BID x 10d",
+        context: "🐶 Canine Otic Antimicrobial Suspension",
+        options: [
+          "Instill 3 drops into BOTH ears twice daily for 10 days",
+          "Instill 3 drops into BOTH eyes twice daily for 10 days",
+          "Instill 3 drops into the RIGHT ear three times daily for 10 days",
+          "Give 3 mL by mouth twice daily for 10 days"
+        ],
+        correct: 0,
+        explain: "iii = 3, gtt = drops, AU = Auris Uterque (both ears), BID = twice daily. (Verify intact tympanum first!)"
+      },
+      {
+        sig: "1/2 tab PO SID x 5d, then q48h",
+        context: "🐱 Feline Prednisolone 5 mg Tablets",
+        options: [
+          "Give one-half tablet by mouth once daily for 5 days, then every 48 hours (every other day)",
+          "Give one-half tablet by mouth twice daily for 5 days, then stop",
+          "Give 1 tablet under the skin every 48 hours for 5 days",
+          "Give one-half tablet by mouth four times daily for 5 days"
+        ],
+        correct: 0,
+        explain: "SID = once daily (common in veterinary medicine; note ISMP recommends writing 'once daily' or 'q24h' to avoid confusion with QID), q48h = every 48 hours."
+      },
+      {
+        sig: "0.25 mL OTM q8-12h PRN pain",
+        context: "🐱 Feline Buprenorphine 0.3 mg/mL Syringes",
+        options: [
+          "Apply 0.25 mL onto the gums/cheek pouch (oral transmucosal) every 8 to 12 hours as needed for pain",
+          "Inject 0.25 mL intramuscularly every 8 to 12 hours for pain",
+          "Instill 0.25 mL into the right ear every 8 hours as needed",
+          "Give 2.5 mL orally once daily regardless of pain"
+        ],
+        correct: 0,
+        explain: "OTM = Oral Transmucosal (buccal absorption across feline oral mucosa), PRN = as needed (pro re nata)."
+      },
+      {
+        sig: "i cap PO q24h; chase c 5 mL H2O",
+        context: "🐱 Feline Doxycycline 50 mg Capsules",
+        options: [
+          "Give 1 capsule by mouth every 24 hours; immediately follow with 5 mL of water (prevents feline esophageal stricture)",
+          "Dissolve 1 capsule in 5 mL of milk and apply topically every 24 hours",
+          "Give 1 capsule every 12 hours without water",
+          "Give 5 capsules once every 24 hours"
+        ],
+        correct: 0,
+        explain: "Dry doxycycline or clindamycin tablets/capsules can lodge in the feline esophagus and cause severe esophagitis/stricture—always follow with water or food."
+      },
+      {
+        sig: "i gtt OD q8h; wait 5 min before oint",
+        context: "🐶 Canine Dorzolamide 2% Ophthalmic Drops",
+        options: [
+          "Instill 1 drop into the RIGHT eye every 8 hours; wait 5 minutes before applying ophthalmic ointment",
+          "Instill 1 drop into the LEFT eye every 8 hours; apply ointment first",
+          "Instill 1 drop into the RIGHT ear every 8 hours",
+          "Instill 1 drop into BOTH eyes once daily"
+        ],
+        correct: 0,
+        explain: "OD = Oculus Dexter (right eye). Always administer aqueous drops BEFORE thicker ointments and separate ophthalmic products by at least 5 minutes."
+      },
+      {
+        sig: "i tab PO q12h a.c. (30 min prior)",
+        context: "🐶 Canine Sucralfate / Levothyroxine Study Example",
+        options: [
+          "Give 1 tablet by mouth every 12 hours BEFORE meals (30 minutes prior to feeding)",
+          "Give 1 tablet by mouth every 12 hours AFTER meals",
+          "Give 1 tablet by mouth at bedtime only",
+          "Give 1 tablet intravenously every 12 hours"
+        ],
+        correct: 0,
+        explain: "a.c. = ante cibum (before meals); p.c. = post cibum (after meals)."
+      },
+      {
+        sig: "iv gtt AD q12h x 7d",
+        context: "🐶 Canine Gentamicin/Betamethasone Otic Solution",
+        options: [
+          "Instill 4 drops into the RIGHT ear every 12 hours for 7 days",
+          "Instill 4 drops into the LEFT ear every 12 hours for 7 days",
+          "Inject 4 mL intravenously every 12 hours for 7 days",
+          "Instill 6 drops into BOTH eyes every 12 hours for 7 days"
+        ],
+        correct: 0,
+        explain: "iv = 4 (Roman numeral—not IV intravenous!), gtt = drops, AD = Auris Dextra (right ear). Classic reason to write Arabic numerals ('4 drops') on final labels."
+      },
+      {
+        sig: "1.5 mL SQ q12h; rotate dorsal/lat thorax",
+        context: "🐶 Canine Insulin / Injectable Study Example",
+        options: [
+          "Inject 1.5 mL under the skin (subcutaneously) every 12 hours, rotating injection sites along the back/side of the chest",
+          "Inject 1.5 mL into the thigh muscle every 24 hours",
+          "Give 1.5 mL by mouth every 12 hours",
+          "Inject 15 mL intravenously every 12 hours"
+        ],
+        correct: 0,
+        explain: "SQ (or SC) = Subcutaneous. Rotating sites prevents lipohypertrophy or local tissue irritation."
+      }
+    ];
+
+    const VET_SIG_CHEAT_SHEET = [
+      ["PO", "By mouth (Per Os)"],
+      ["OTM", "Oral transmucosal (gums)"],
+      ["OD / OS / OU", "Right / Left / Both eyes"],
+      ["AD / AS / AU", "Right / Left / Both ears"],
+      ["SQ / SC", "Subcutaneous (under skin)"],
+      ["IM / IV", "Intramuscular / Intravenous"],
+      ["SID / q24h", "Once daily (every 24 hrs)"],
+      ["BID / q12h", "Twice daily (every 12 hrs)"],
+      ["TID / q8h", "3x daily (every 8 hrs)"],
+      ["QID / q6h", "4x daily (every 6 hrs)"],
+      ["PRN", "As needed"],
+      ["a.c. / c / s", "Before food / With / Without"]
+    ];
+
+    const rxLabState = {
+      submode: "verify", // "verify" | "sig"
+      verifyIdx: 0,
+      verifyAnswered: false,
+      verifySelected: null,
+      sigIdx: 0,
+      sigAnswered: false,
+      sigSelected: null,
+      showCheatSheet: false,
+      correctCount: 0,
+      attemptedCount: 0
+    };
+
+    function setRxLabSubmode(sub) {
+      rxLabState.submode = sub;
+      renderRxSigLab();
+    }
+
+    function toggleRxCheatSheet() {
+      rxLabState.showCheatSheet = !rxLabState.showCheatSheet;
+      renderRxSigLab();
+    }
+
+    function answerRxVerify(optIdx) {
+      if (rxLabState.verifyAnswered) return;
+      const c = RX_VERIFY_CASES[rxLabState.verifyIdx];
+      if (!c) return;
+      rxLabState.verifyAnswered = true;
+      rxLabState.verifySelected = optIdx;
+      rxLabState.attemptedCount++;
+      if (optIdx === c.correct) {
+        rxLabState.correctCount++;
+        if (typeof appState !== "undefined") appState.score = (appState.score || 0) + 1;
+      }
+      if (typeof appState !== "undefined") appState.total = (appState.total || 0) + 1;
+      if (typeof updateLabScore === "function") updateLabScore();
+      renderRxSigLab();
+    }
+
+    function stepRxVerify(delta) {
+      rxLabState.verifyIdx = (rxLabState.verifyIdx + delta + RX_VERIFY_CASES.length) % RX_VERIFY_CASES.length;
+      rxLabState.verifyAnswered = false;
+      rxLabState.verifySelected = null;
+      renderRxSigLab();
+    }
+
+    function answerRxSig(optIdx) {
+      if (rxLabState.sigAnswered) return;
+      const c = SIG_DECODE_CASES[rxLabState.sigIdx];
+      if (!c) return;
+      rxLabState.sigAnswered = true;
+      rxLabState.sigSelected = optIdx;
+      rxLabState.attemptedCount++;
+      if (optIdx === c.correct) {
+        rxLabState.correctCount++;
+        if (typeof appState !== "undefined") appState.score = (appState.score || 0) + 1;
+      }
+      if (typeof appState !== "undefined") appState.total = (appState.total || 0) + 1;
+      if (typeof updateLabScore === "function") updateLabScore();
+      renderRxSigLab();
+    }
+
+    function stepRxSig(delta) {
+      rxLabState.sigIdx = (rxLabState.sigIdx + delta + SIG_DECODE_CASES.length) % SIG_DECODE_CASES.length;
+      rxLabState.sigAnswered = false;
+      rxLabState.sigSelected = null;
+      renderRxSigLab();
+    }
+
+    function downloadRxSigStudySheet() {
+      if (!isUniversityProMember()) {
+        promptUpgradeForLockedFeature("University Pro Rx & Sig Study Sheet Export", true);
+        return;
+      }
+      let txt = "";
+      txt += "====================================================================\n";
+      txt += "VETDOSE 3D — UNIVERSITY PRO RX VERIFICATION & SIG DECODER GUIDE\n";
+      txt += "DISCLAIMER: EDUCATIONAL & BOARD-PREP STUDY USE ONLY (NAPLEX/NAVLE/VTNE)\n";
+      txt += "====================================================================\n\n";
+
+      txt += "1. VETERINARY PRESCRIPTION (SIG) ABBREVIATIONS\n";
+      txt += "--------------------------------------------------------------------\n";
+      VET_SIG_CHEAT_SHEET.forEach(([abbr, meaning]) => {
+        txt += "- " + abbr + ": " + meaning + "\n";
+      });
+
+      txt += "\n2. 12 RX VERIFICATION & DISPENSING ERROR AUDIT CASES\n";
+      txt += "--------------------------------------------------------------------\n";
+      RX_VERIFY_CASES.forEach((c, i) => {
+        txt += (i + 1) + ". [" + c.rxNum + " | " + c.species + "] " + c.drug + "\n";
+        txt += "   Patient:   " + c.patient + "\n";
+        txt += "   Sig:       " + c.sig + " (Qty: " + c.qty + ")\n";
+        txt += "   Verdict:   " + c.verdict + "\n";
+        txt += "   Rationale: " + c.rationale + "\n";
+        txt += "   Ref:       " + c.ref + "\n\n";
+      });
+
+      txt += "====================================================================\n";
+      const blob = new Blob([txt], { type: "text/plain; charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "VetDose3D_Pro_Rx_and_Sig_Study_Guide.txt";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderRxSigLab() {
+      const sidebar = document.getElementById("labSidebar");
+      if (!sidebar) return;
+
+      if (!isUniversityProMember()) {
+        sidebar.innerHTML = `
+          <div class="pro-guide-card">
+            <h3 style="color:#facc15; margin-bottom:6px;">★ University Pro Rx &amp; Sig Label Lab</h3>
+            <p style="font-size:0.84rem; color:#e2e8f0; margin-bottom:10px;">
+              Simulated veterinary prescription verification, error catching, and Sig abbreviation drills require a University Pro institutional license.
+            </p>
+            <button class="btn-plan btn-plan-pro-gold" onclick="openInstitutionalContactModal('university_pro', 'Rx & Sig Label Lab')">Contact for University Pro →</button>
+          </div>
+        `;
+        return;
+      }
+
+      const cheatSheetHtml = rxLabState.showCheatSheet
+        ? `<div class="sig-cheat-grid">
+             ${VET_SIG_CHEAT_SHEET.map(([k, v]) => `<div class="sig-cheat-item"><strong>${k}</strong> — ${v}</div>`).join("")}
+           </div>`
+        : "";
+
+      const headerCard = `
+        <div class="pro-guide-card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
+            <div>
+              <span style="background:linear-gradient(135deg,#ca8a04,#facc15); color:#0f172a; padding:2px 8px; border-radius:999px; font-size:0.68rem; font-weight:900;">
+                ★ UNIVERSITY PRO • RX &amp; SIG LAB
+              </span>
+              <h3 style="color:#ffffff; font-size:1.06rem; margin-top:6px;">Veterinary Prescription Verification</h3>
+            </div>
+            <div style="text-align:right; font-size:0.77rem; color:#fde68a;">
+              Lab Score: <strong style="color:#4ade80;">${rxLabState.correctCount} / ${rxLabState.attemptedCount}</strong>
+            </div>
+          </div>
+
+          <div class="rx-subtabs">
+            <button class="scc-filter-pill ${rxLabState.submode === "verify" ? "active" : ""}" onclick="setRxLabSubmode('verify')">
+              🏷️ Rx Error Audit (${RX_VERIFY_CASES.length})
+            </button>
+            <button class="scc-filter-pill ${rxLabState.submode === "sig" ? "active" : ""}" onclick="setRxLabSubmode('sig')">
+              🔤 Sig Decoder Drill (${SIG_DECODE_CASES.length})
+            </button>
+            <button class="scc-filter-pill" onclick="toggleRxCheatSheet()">
+              ${rxLabState.showCheatSheet ? "Hide" : "📖"} Sig Cheat Sheet
+            </button>
+            <button class="scc-filter-pill" onclick="downloadRxSigStudySheet()" title="Export all Rx cases & Sig codes">
+              📥 Export Guide
+            </button>
+          </div>
+          ${cheatSheetHtml}
+        </div>
+      `;
+
+      // SUBMODE A: RX LABEL VERIFICATION & ERROR CATCH
+      if (rxLabState.submode === "verify") {
+        const c = RX_VERIFY_CASES[rxLabState.verifyIdx];
+        const auxHtml = c.aux.map(a => `<span class="rx-aux-sticker ${a.cls}">${a.text}</span>`).join("");
+
+        const optionsHtml = c.options.map((opt, idx) => {
+          let cls = "opt-btn";
+          let prefix = String.fromCharCode(65 + idx) + ". ";
+          if (rxLabState.verifyAnswered) {
+            if (idx === c.correct) { cls += " correct"; prefix = "✅ "; }
+            else if (idx === rxLabState.verifySelected) { cls += " wrong"; prefix = "❌ "; }
+          }
+          return `<button class="${cls}" ${rxLabState.verifyAnswered ? "disabled" : ""} onclick="answerRxVerify(${idx})">${prefix}${opt}</button>`;
+        }).join("");
+
+        let feedbackHtml = "";
+        if (rxLabState.verifyAnswered) {
+          const isRight = rxLabState.verifySelected === c.correct;
+          feedbackHtml = `
+            <div class="feedback-box show ${isRight ? "ok" : "err"}" style="margin-top:12px;">
+              <div style="font-weight:900; font-size:0.88rem;">${isRight ? "✅ Verification Correct!" : "❌ Dispensing Audit Miss"} — ${c.verdict}</div>
+              <div style="margin-top:6px; font-size:0.82rem; line-height:1.45;">${c.rationale}</div>
+              <div style="margin-top:6px; font-size:0.8rem; color:#fde68a;"><strong>💬 Pharmacist / Vet Pearl:</strong> ${c.counseling}</div>
+              <div style="margin-top:5px; font-size:0.73rem; color:#cbd5e1; border-top:1px solid rgba(148,163,184,0.25); padding-top:5px;">📚 ${c.ref}</div>
+            </div>
+          `;
+        }
+
+        sidebar.innerHTML = headerCard + `
+          <div class="clin-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:0.78rem; color:#94a3b8;">
+              <span>Prescription Audit <strong style="color:#f8fafc;">${rxLabState.verifyIdx + 1}</strong> of ${RX_VERIFY_CASES.length}</span>
+              <span style="color:#7dd3fc; font-weight:700;">${c.species}</span>
+            </div>
+
+            <div class="rx-chart-strip">
+              <strong style="color:#38bdf8;">📋 Patient Chart:</strong> ${c.patient}<br>
+              <strong style="color:#fde047;">Clinical Note:</strong> ${c.chartNote}
+            </div>
+
+            <!-- Simulated Veterinary Pharmacy Label -->
+            <div class="rx-label-card">
+              <div class="rx-label-top">
+                <div>
+                  <div class="rx-clinic-name">VetDose 3D Teaching Pharmacy (Study Only)</div>
+                  <div style="font-size:0.71rem; color:#475569;">Patient: <strong>${c.patient}</strong></div>
+                </div>
+                <span class="rx-num-badge">${c.rxNum}</span>
+              </div>
+
+              <div class="rx-drug-line">${c.drug}</div>
+              <div style="font-size:0.74rem; color:#334155; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                <span><strong>QTY:</strong> ${c.qty}</span>
+                <span><strong>REFILLS:</strong> ${c.refills}</span>
+              </div>
+
+              <div class="rx-sig-box">SIG: ${c.sig}</div>
+              <div class="rx-aux-row">${auxHtml}</div>
+            </div>
+
+            <div style="font-size:0.83rem; font-weight:800; color:#f8fafc; margin-top:4px;">
+              As the verifying clinician, what is your dispensing decision?
+            </div>
+            <div>${optionsHtml}</div>
+            ${feedbackHtml}
+
+            <div style="display:flex; justify-content:space-between; gap:8px; margin-top:14px;">
+              <button class="deck-btn" onclick="stepRxVerify(-1)">← Previous Rx</button>
+              <button class="btn-primary" style="background:#0284c7; padding:8px 14px; font-size:0.84rem;" onclick="stepRxVerify(1)">
+                ${rxLabState.verifyAnswered ? "Next Prescription →" : "Skip Rx →"}
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // SUBMODE B: VETERINARY SIG DECODER DRILL
+      const s = SIG_DECODE_CASES[rxLabState.sigIdx];
+      const sigOptsHtml = s.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        let prefix = String.fromCharCode(65 + idx) + ". ";
+        if (rxLabState.sigAnswered) {
+          if (idx === s.correct) { cls += " correct"; prefix = "✅ "; }
+          else if (idx === rxLabState.sigSelected) { cls += " wrong"; prefix = "❌ "; }
+        }
+        return `<button class="${cls}" ${rxLabState.sigAnswered ? "disabled" : ""} onclick="answerRxSig(${idx})">${prefix}${opt}</button>`;
+      }).join("");
+
+      let sigFeedbackHtml = "";
+      if (rxLabState.sigAnswered) {
+        const isRight = rxLabState.sigSelected === s.correct;
+        sigFeedbackHtml = `
+          <div class="feedback-box show ${isRight ? "ok" : "err"}" style="margin-top:12px;">
+            <div style="font-weight:900;">${isRight ? "✅ Exact Sig Translation!" : "❌ Check Abbreviation Meaning"}</div>
+            <div style="margin-top:5px; font-size:0.82rem;">${s.explain}</div>
+          </div>
+        `;
+      }
+
+      sidebar.innerHTML = headerCard + `
+        <div class="clin-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:0.78rem; color:#94a3b8;">
+            <span>Sig Drill <strong style="color:#f8fafc;">${rxLabState.sigIdx + 1}</strong> of ${SIG_DECODE_CASES.length}</span>
+            <span style="color:#fde047; font-weight:700;">${s.context}</span>
+          </div>
+
+          <div style="background:#fefdf8; color:#1e3a8a; border:2px solid #eab308; border-radius:10px; padding:14px; text-align:center; margin:8px 0 12px;">
+            <div style="font-size:0.7rem; font-weight:900; color:#64748b; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:4px;">Translate This Veterinary Sig</div>
+            <div style="font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:1.05rem; font-weight:900;">${s.sig}</div>
+          </div>
+
+          <div>${sigOptsHtml}</div>
+          ${sigFeedbackHtml}
+
+          <div style="display:flex; justify-content:space-between; gap:8px; margin-top:14px;">
+            <button class="deck-btn" onclick="stepRxSig(-1)">← Previous Sig</button>
+            <button class="btn-primary" style="background:#0284c7; padding:8px 14px; font-size:0.84rem;" onclick="stepRxSig(1)">
+              ${rxLabState.sigAnswered ? "Next Sig →" : "Skip Sig →"}
+            </button>
+          </div>
         </div>
       `;
     }
