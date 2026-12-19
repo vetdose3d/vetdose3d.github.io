@@ -309,9 +309,107 @@
       border: 2px solid #38bdf8;
       box-shadow: 0 16px 34px rgba(15, 37, 71, 0.22);
     }
-    .price-card.university {
+.price-card.university {
       background: #f0f9ff;
       border: 2px solid #0284c7;
+    }
+    .price-card.university-pro-banner {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, #0b132b 0%, #152238 48%, #2a1f07 100%);
+      border: 2px solid #eab308;
+      box-shadow: 0 18px 42px rgba(234, 179, 8, 0.22), inset 0 1px 0 rgba(254, 240, 138, 0.25);
+      color: #fefce8;
+      padding: 28px 32px;
+      display: grid;
+      grid-template-columns: 1fr 1.45fr;
+      gap: 30px;
+      align-items: center;
+    }
+    .price-card.university-pro-banner:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 22px 48px rgba(234, 179, 8, 0.3);
+    }
+    .pro-banner-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-right: 26px;
+      border-right: 1px solid rgba(250, 204, 21, 0.28);
+    }
+    .pro-banner-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      background: rgba(234, 179, 8, 0.16);
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      color: #fde047;
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .pro-banner-right-label {
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #fde68a;
+      margin-bottom: 12px;
+    }
+    .pro-banner-features {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px 16px;
+      margin: 0;
+    }
+    .pro-banner-features li {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(250, 204, 21, 0.2);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: #f8fafc;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .pro-banner-features li strong {
+      color: #fef08a;
+    }
+    .btn-plan-pro-gold {
+      background: linear-gradient(135deg, #ca8a04 0%, #facc15 100%);
+      color: #0f172a;
+      font-weight: 900;
+      border: none;
+      box-shadow: 0 8px 20px rgba(234, 179, 8, 0.35);
+      margin-top: 6px;
+    }
+    .btn-plan-pro-gold:hover {
+      filter: brightness(1.06);
+    }
+    @media (max-width: 900px) {
+      .price-card.university-pro-banner {
+        grid-template-columns: 1fr;
+        gap: 20px;
+        padding: 24px;
+      }
+      .pro-banner-left {
+        padding-right: 0;
+        padding-bottom: 18px;
+        border-right: none;
+        border-bottom: 1px solid rgba(250, 204, 21, 0.28);
+      }
+    }
+    @media (max-width: 600px) {
+      .pro-banner-features {
+        grid-template-columns: 1fr;
+      }
     }
     .popular-ribbon {
       position: absolute;
@@ -915,22 +1013,48 @@
             <button class="btn-plan btn-plan-navy" style="background:#0284c7;" onclick="openUniversityInquiry('university')">Request School License</button>
           </div>
 
-          <!-- 7. UNIVERSITY PRO INSTITUTIONAL LICENSE (GOLD TIER — NO STRIPE) -->
-          <div class="price-card" style="background:linear-gradient(160deg,#1c1608 0%,#0f172a 58%,#291f07 100%); border:2px solid #eab308; box-shadow:0 16px 38px rgba(234,179,8,0.26); color:#fefce8; position:relative;">
-            <div class="popular-ribbon" style="background:linear-gradient(135deg,#ca8a04,#facc15); color:#0f172a; font-weight:900;">★ Institutional Gold Tier</div>
-            <div>
-              <div class="price-tier-name" style="color:#facc15;">University Pro License</div>
-              <div class="price-amount" style="color:#ffffff;">$2,999 <span style="color:#fde68a;">/ year &amp; up</span></div>
-              <div class="price-sub" style="color:#fde68a; font-weight:600;">Full Clinical Skills, OSCE Dosing &amp; Board-Prep Suite for Colleges</div>
-              <ul class="price-features" style="color:#f8fafc;">
-                <li>⭐ Everything in <strong>University &amp; School License</strong></li>
-                <li>⭐ <strong>8-Mode NAVLE / VTNE Dosing Calculations</strong> Lab</li>
-                <li>⭐ <strong>University Pro 3D Dosing Workbench</strong> (exact tablet counter, calibrated syringe plunger &amp; 3-point OSCE grading)</li>
-                <li>⭐ Upcoming Pro Suite: <strong>Timed Board Exam Simulator, Rx/Sig Lab, ER Crash-Cart &amp; OSCE Transcripts</strong></li>
-                <li>⭐ Direct institutional onboarding &amp; invoice/PO billing (no Stripe required)</li>
+<!-- 7. UNIVERSITY PRO INSTITUTIONAL LICENSE (GOLD HORIZONTAL FLAGSHIP BANNER — NO STRIPE) -->
+          <div class="price-card university-pro-banner">
+            <div class="popular-ribbon" style="background:linear-gradient(135deg,#ca8a04,#facc15); color:#0f172a; font-weight:900;">★ Flagship Institutional Tier</div>
+
+            <div class="pro-banner-left">
+              <div>
+                <div class="pro-banner-kicker">★ Institutional Gold Edition</div>
+                <div class="price-tier-name" style="color:#facc15; font-size:1.4rem;">University Pro License</div>
+                <div class="price-amount" style="color:#ffffff; font-size:2.35rem;">$2,999 <span style="color:#fde68a;">/ year &amp; up</span></div>
+                <div class="price-sub" style="color:#e2e8f0; font-size:0.86rem; margin-bottom:14px;">
+                  Full Clinical Skills, OSCE Dosing &amp; Board-Prep Suite for Colleges of Pharmacy &amp; Veterinary Medicine.
+                </div>
+              </div>
+              <div>
+                <button class="btn-plan btn-plan-pro-gold" onclick="openUniversityInquiry('university_pro')">Contact for University Pro →</button>
+                <div style="font-size:0.74rem; color:#fde68a; text-align:center; margin-top:8px; opacity:0.9;">
+                  Direct institutional onboarding &amp; PO/invoice billing • No Stripe required
+                </div>
+              </div>
+            </div>
+
+            <div class="pro-banner-right">
+              <div class="pro-banner-right-label">Includes Everything in University &amp; School License, Plus:</div>
+              <ul class="pro-banner-features">
+                <li>
+                  <span>⭐</span>
+                  <div><strong>University Pro 3D Dosing Workbench</strong><br>Exact tablet counter, calibrated syringe plunger &amp; 3-point OSCE grading.</div>
+                </li>
+                <li>
+                  <span>⭐</span>
+                  <div><strong>8-Mode NAVLE / VTNE Dosing Lab</strong><br>Interactive clinical calculations across all 7 veterinary species.</div>
+                </li>
+                <li>
+                  <span>⭐</span>
+                  <div><strong>Upcoming Pro Clinical Suite</strong><br>Timed Board Exam Simulator, Rx/Sig Lab, ER Crash-Cart &amp; OSCE Transcripts.</div>
+                </li>
+                <li>
+                  <span>⭐</span>
+                  <div><strong>Campus-Wide Gold Domain Unlock</strong><br>Automatic <code>@university.edu</code> Pro whitelisting &amp; faculty accounts.</div>
+                </li>
               </ul>
             </div>
-<button class="btn-plan" style="background:linear-gradient(135deg,#ca8a04,#facc15); color:#0f172a; font-weight:900; border:none; box-shadow:0 6px 18px rgba(234,179,8,0.35);" onclick="openUniversityInquiry('university_pro')">Contact for University Pro</button>
           </div>
         </div>
       </div>
