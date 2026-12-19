@@ -470,6 +470,166 @@
     }
     .contact-input:focus { outline: none; border-color: var(--blue-mid); }
 
+    /* Dedicated Page Header Banner (Memberships & Contact Views) */
+    .subpage-hero {
+      background: linear-gradient(135deg, #0f2547 0%, #1e4682 60%, #2b6cb0 100%);
+      color: #ffffff;
+      padding: 40px 24px 36px;
+      text-align: center;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .subpage-hero-inner {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .subpage-pill {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      color: #bae6fd;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .subpage-hero h1 {
+      font-size: 2.1rem;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+    .subpage-hero p {
+      color: #dbeafe;
+      font-size: 0.98rem;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    /* Home Page: VetDose 3D Executive Summary Section */
+    .summary-section {
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .summary-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin: 28px 0 32px;
+    }
+    @media (max-width: 860px) { .summary-stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .summary-stats-grid { grid-template-columns: 1fr; } }
+
+    .summary-stat-card {
+      background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%);
+      border: 1.5px solid #bfdbfe;
+      border-radius: 14px;
+      padding: 18px 16px;
+      text-align: center;
+    }
+    .summary-stat-num {
+      font-size: 1.95rem;
+      font-weight: 900;
+      color: var(--navy);
+      line-height: 1.1;
+    }
+    .summary-stat-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .summary-pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    @media (max-width: 820px) { .summary-pillars-grid { grid-template-columns: 1fr; } }
+
+    .summary-pillar-card {
+      background: var(--bg-cream);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+    .summary-pillar-card.pro-highlight {
+      background: linear-gradient(145deg, #0f172a 0%, #1c1917 100%);
+      border: 1.5px solid #eab308;
+      color: #f8fafc;
+    }
+    .summary-pillar-card h3 {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .summary-pillar-card.pro-highlight h3 { color: #facc15; }
+    .summary-pillar-card p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+    .summary-pillar-card.pro-highlight p { color: #e2e8f0; }
+
+    .summary-workflow {
+      margin-top: 28px;
+      background: #0f2547;
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 24px 28px;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+    @media (max-width: 860px) { .summary-workflow { grid-template-columns: 1fr; } }
+
+    .summary-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 600px) { .summary-steps { grid-template-columns: 1fr; } }
+
+    .summary-step {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(186, 230, 253, 0.22);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .summary-step-num {
+      font-size: 0.72rem;
+      font-weight: 900;
+      color: #38bdf8;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+    .summary-step-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 3px;
+    }
+    .summary-step-desc {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
+    .summary-cta-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
     /* Modals (Educational Gate, Auth/Google Login, Stripe Checkout) */
     .modal-backdrop {
       position: fixed;
@@ -784,11 +944,11 @@
         <span class="brand-sub">Veterinary Pharmacy Study &amp; Board-Prep Simulation</span>
       </div>
     </div>
-    <div class="nav-links">
+  <div class="nav-links">
       <button class="nav-btn active" id="nav-home" onclick="switchView('home')">Home</button>
-      <button class="nav-btn" onclick="jumpToHomeSection('pricingSection')">Memberships</button>
-      <button class="nav-btn" onclick="jumpToHomeSection('contactSection')">Contact</button>
       <button class="nav-btn" id="nav-lab" onclick="openLab('tray', appState.species)">3D Study Lab</button>
+      <button class="nav-btn" id="nav-memberships" onclick="switchView('memberships')">Memberships</button>
+      <button class="nav-btn" id="nav-contact" onclick="switchView('contact')">Contact</button>
       <div id="authHeaderSlot"></div>
     </div>
   </nav>
@@ -810,9 +970,9 @@
           <p class="hero-p">
             Study 210+ board-aligned medications per species across 7 animals. Customize your study deck size, practice dosage placement on 3D anatomical landmarks, drill species contraindications, and export printable study guides.
           </p>
-          <div class="hero-cta-row">
+            <div class="hero-cta-row">
             <button class="btn-hero-gold" onclick="openLab('tray', 'dog')">Start Free 3D Study Demo →</button>
-            <button class="btn-hero-glass" onclick="jumpToHomeSection('pricingSection')">View Student &amp; University Plans</button>
+            <button class="btn-hero-glass" onclick="switchView('memberships')">View Student &amp; University Plans</button>
           </div>
         </div>
 
@@ -896,18 +1056,117 @@
       </div>
     </div>
 
-    <!-- ==================== MEMBERSHIP & PRICING SECTION ==================== -->
-    <div id="pricingSection" class="pricing-section">
+<!-- ==================== HOME SUMMARY: ABOUT VETDOSE 3D ==================== -->
+    <div id="aboutSummarySection" class="summary-section">
       <div class="container">
-        <div style="text-align:center; max-width:760px; margin:0 auto;">
+        <div style="text-align:center; max-width:780px; margin:0 auto;">
           <span style="background:#eff6ff; color:var(--blue-mid); border:1px solid #bfdbfe; padding:4px 12px; border-radius:999px; font-size:0.78rem; font-weight:800;">
-            SECURE STRIPE CHECKOUT • LINKED TO YOUR GOOGLE ACCOUNT
+            BUILT FOR PHARMACY &amp; VETERINARY BOARD PREPARATION
           </span>
-          <h2 style="font-size:2rem; font-weight:800; color:var(--navy); margin-top:10px;">Flexible Study Memberships for Every Exam Timeline</h2>
-          <p style="color:var(--text-muted); margin-top:6px;">
-            Start free or unlock full 7-species board-prep access for a single rotation, a 90-day exam sprint, a full academic year, lifetime reference, or an entire university cohort.
+          <h2 style="font-size:2rem; font-weight:800; color:var(--navy); margin-top:10px;">What Is VetDose 3D?</h2>
+          <p style="color:var(--text-muted); margin-top:8px; font-size:0.98rem;">
+            VetDose 3D is an interactive multi-species veterinary pharmacology simulator engineered to bridge the gap between textbook memorization and clinical administration. Rotate 3D anatomical models across seven species, match dosage forms to exact injection and instillation landmarks, master species-specific contraindications, and verify calculations—all aligned to <strong>NAPLEX, NAVLE, and VTNE</strong> board standards.
           </p>
         </div>
+
+        <div class="summary-stats-grid">
+          <div class="summary-stat-card">
+            <div class="summary-stat-num">7</div>
+            <div class="summary-stat-label">Interactive 3D Species Models</div>
+          </div>
+          <div class="summary-stat-card">
+            <div class="summary-stat-num">1,470+</div>
+            <div class="summary-stat-label">Board-Aligned Drug Scenarios (210+ / Species)</div>
+          </div>
+          <div class="summary-stat-card">
+            <div class="summary-stat-num">8 Modes</div>
+            <div class="summary-stat-label">Dosing Math, Quizzes &amp; 3D OSCE Labs</div>
+          </div>
+          <div class="summary-stat-card">
+            <div class="summary-stat-num">3 Exams</div>
+            <div class="summary-stat-label">NAPLEX • NAVLE • VTNE Study Alignment</div>
+          </div>
+        </div>
+
+        <div class="summary-pillars-grid">
+          <div class="summary-pillar-card">
+            <h3>🧬 Interactive 3D Landmark Administration</h3>
+            <p>
+              Inspect full 360° anatomical models spanning Companion (Dog, Cat), Equine (Horse), Food Animals (Cow, Sheep, Pig), and Avian (Chicken). Pick up dosage instruments from the Supply Tray and administer directly onto OD/OS, AD/AS, PO, IN, SQ, IM, and IV landmarks with instant clinical rationales.
+            </p>
+          </div>
+
+          <div class="summary-pillar-card">
+            <h3>⚠️ Cross-Species Traps &amp; Interactions</h3>
+            <p>
+              Drill the highest-yield pharmacology hazards tested on boards—including feline glucuronidation deficits, canine MDR1/ABCB1 mutations, equine hindgut sensitivities, BQA/PQA neck triangle rules, FARAD food-animal withdrawal intervals, and avian renal portal precautions.
+            </p>
+          </div>
+
+          <div class="summary-pillar-card">
+            <h3>📋 Custom Study Decks &amp; Verified References</h3>
+            <p>
+              Build focused sessions of 5, 10, 25, 50, 100, or all 210+ medications per species, compare traps side-by-side in the Species Matrix, practice dosing calculations, and export printable <code>.txt</code> study guides backed by Plumb's, FDA DailyMed, Merck Veterinary Manual, and FARAD.
+            </p>
+          </div>
+
+          <div class="summary-pillar-card pro-highlight">
+            <h3>★ University &amp; University Pro OSCE Workbench</h3>
+            <p>
+              Designed for Colleges of Pharmacy and Veterinary Medicine with automatic <code>@university.edu</code> Google Workspace domain whitelisting. Upgrade to <strong>University Pro</strong> for calibrated syringe plungers, exact tablet counting, 3-point OSCE grading, and advanced institutional board-prep tools.
+            </p>
+          </div>
+        </div>
+
+        <div class="summary-workflow">
+          <div>
+            <div style="font-size:0.75rem; font-weight:800; color:#38bdf8; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:10px;">
+              How a VetDose 3D Study Session Works
+            </div>
+            <div class="summary-steps">
+              <div class="summary-step">
+                <div class="summary-step-num">Step 1</div>
+                <div class="summary-step-title">Select Species &amp; Deck</div>
+                <div class="summary-step-desc">Pick any of the 7 species and customize your medication list or deck size.</div>
+              </div>
+              <div class="summary-step">
+                <div class="summary-step-num">Step 2</div>
+                <div class="summary-step-title">Prepare &amp; Place in 3D</div>
+                <div class="summary-step-desc">Choose the instrument, measure your dose in Pro mode, and click the 3D landmark.</div>
+              </div>
+              <div class="summary-step">
+                <div class="summary-step-num">Step 3</div>
+                <div class="summary-step-title">Review &amp; Export</div>
+                <div class="summary-step-desc">Check contraindications, interactions, and primary references, or download guides.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="summary-cta-stack">
+            <button class="btn-hero-gold" style="width:100%;" onclick="openLab('tray', 'dog')">Launch Free 3D Study Demo →</button>
+            <button class="btn-hero-glass" style="width:100%;" onclick="switchView('memberships')">Explore Student &amp; University Memberships</button>
+            <button class="btn-hero-glass" style="width:100%; border-color:rgba(250,204,21,0.55); color:#fde68a;" onclick="switchView('contact')">Contact Support or Request Institutional License</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 1B. DEDICATED MEMBERSHIPS PAGE VIEW ==================== -->
+  <section id="view-memberships" class="view-section">
+    <div class="subpage-hero">
+      <div class="subpage-hero-inner">
+        <div class="subpage-pill">Secure Stripe Checkout • Linked to Your Google Account</div>
+        <h1>Flexible Study Memberships for Every Exam Timeline</h1>
+        <p>
+          Start free or unlock full 7-species board-prep access for a single rotation, a 90-day exam sprint, a full academic year, lifetime reference, or an entire university cohort.
+        </p>
+      </div>
+    </div>
+
+    <!-- ==================== MEMBERSHIP & PRICING SECTION ==================== -->
+    <div id="pricingSection" class="pricing-section" style="border-top:none;">
+      <div class="container" style="padding-top:28px;">
 
         <div class="pricing-grid">
           <!-- 1. FREE TIER -->
@@ -1060,14 +1319,26 @@
       </div>
     </div>
 
-    <!-- ==================== CONTACT TAB / SECTION ==================== -->
-    <div id="contactSection" class="container">
-      <div style="text-align:center; max-width:700px; margin:0 auto;">
-        <h2 style="font-size:1.9rem; font-weight:800; color:var(--navy);">Contact VetDose 3D</h2>
-        <p style="color:var(--text-muted); margin-top:6px;">
-          Questions about student memberships, Google account linking, Stripe billing, or University site licenses? Reach out directly to our team.
+</section>
+
+  <!-- ==================== 1C. DEDICATED CONTACT PAGE VIEW ==================== -->
+  <section id="view-contact" class="view-section">
+    <div class="subpage-hero">
+      <div class="subpage-hero-inner">
+        <div class="subpage-pill">Official Support &amp; Institutional Licensing Desk</div>
+        <h1>Contact VetDose 3D</h1>
+        <p>
+          Questions about student memberships, Google account linking, Stripe billing, or University / University Pro site licenses? Reach out directly to our team.
         </p>
+        <div style="margin-top:16px; display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+          <button class="btn-hero-gold" style="padding:10px 18px; font-size:0.88rem;" onclick="openUniversityInquiry('university_pro')">★ Request University Pro License</button>
+          <button class="btn-hero-glass" style="padding:10px 18px; font-size:0.88rem;" onclick="switchView('memberships')">View Membership Plans</button>
+        </div>
       </div>
+    </div>
+
+    <!-- ==================== CONTACT TAB / SECTION ==================== -->
+    <div id="contactSection" class="container" style="padding-top:28px;">
 
       <div class="contact-grid">
         <div>
@@ -1569,7 +1840,15 @@ document.getElementById("checkoutPlanSubtitle").textContent =
       closeModal("eduDisclaimerModal");
     }
 
-    function jumpToHomeSection(sectionId) {
+function jumpToHomeSection(sectionId) {
+      if (sectionId === "pricingSection") {
+        switchView("memberships");
+        return;
+      }
+      if (sectionId === "contactSection") {
+        switchView("contact");
+        return;
+      }
       switchView("home");
       setTimeout(() => {
         const el = document.getElementById(sectionId);
@@ -4477,6 +4756,24 @@ if (mode === "picker") {
       userAccount.plan = "university_pro";
       saveUserAccount(userAccount);
     }
+// Unified multi-page view router (Home, Memberships, Contact, 3D Study Lab)
+    (function upgradeSwitchViewForSubpages() {
+      const origSwitchView = typeof switchView === "function" ? switchView : null;
+      window.switchView = function(view) {
+        if (origSwitchView && (view === "home" || view === "lab")) {
+          origSwitchView(view);
+        }
+        document.querySelectorAll(".view-section").forEach(el => {
+          el.classList.toggle("active", el.id === "view-" + view);
+        });
+        document.querySelectorAll(".nav-btn").forEach(el => {
+          el.classList.remove("active");
+        });
+        const navBtn = document.getElementById("nav-" + view);
+        if (navBtn) navBtn.classList.add("active");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+    })();
 
     // Initialize UI
     renderAuthHeader();
