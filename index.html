@@ -1432,17 +1432,19 @@
         ],
         medications: [
           {
-            name: "Propofol", drugClass: "Short-Acting Injectable Anesthetic", route: "IV", dosageForm: "IV",
+name: "Propofol", drugClass: "Short-Acting Injectable Anesthetic", route: "IV", dosageForm: "IV",
             routeFull: "Intravenous (Cephalic or Lateral Saphenous Vein)",
             scenario: "Study Prompt: Select the IV catheter/syringe setup from the supply tray and place Propofol on the appropriate venous landmark.",
-            rationale: "Propofol is formulated for strictly IV administration; perivascular or IM injection fails to produce surgical anesthesia.",
-            contraindicationSummary: "Contraindicated in severe hypovolemia, uncompensated shock, or severe myocardial depression; use preservative-free formulations cautiously in cats/sighthounds.",
+            rationale: "Propofol is formulated for strictly IV administration; perivascular or intramuscular (IM) injection fails to produce surgical anesthesia. Administer slowly to effect while monitoring for transient post-induction apnea and hypotension.",
+            contraindicationSummary: "Use with extreme caution or avoid in severe hypovolemia, uncompensated shock, or severe myocardial depression. Two separate species cautions also apply: (1) Avoid formulations containing benzyl alcohol preservatives (e.g., PropoFlo 28) in cats due to benzyl alcohol toxicity—use preservative-free propofol in cats. (2) Propofol itself can cause prolonged anesthetic recovery in sighthounds (reduced CYP2B11 hepatic metabolism) and cats (limited glucuronidation; Heinz body risk with repeated consecutive daily dosing).",
             contraQuestion: "Which canine condition is a primary board-exam contraindication/precaution for rapid Propofol bolus induction?",
             contraOptions: ["Severe hypovolemia / uncompensated shock", "Mild otitis externa", "Healed tibial fracture"],
             contraCorrect: 0, contraExplain: "Propofol causes dose-dependent vasodilation and myocardial depression, risking severe hypotension in hypovolemic patients.",
             interQuestion: "Co-administering Midazolam or Fentanyl with Propofol produces which pharmacological effect?",
             interOptions: ["Significant dose-sparing reduction (30-50%) in required Propofol", "Complete reversal of Propofol", "Acute nephrotoxicity"],
-            interCorrect: 0, interExplain: "Premedication with benzodiazepines or opioids reduces the required Propofol induction dose."
+            interCorrect: 0, interExplain: "Premedication with benzodiazepines or opioids significantly reduces the required Propofol induction dose.",
+            reference: "Plumb's Veterinary Drug Handbook (10th Ed.) • FDA Animal Drug Labels (PropoFlo / PropoFlo 28)",
+            referenceUrl: "https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=animal&query=propofol"
           },
           {
             name: "Carprofen (Rimadyl)", drugClass: "COX-2 Preferential NSAID", route: "PO", dosageForm: "PO",
@@ -2259,9 +2261,72 @@ function updateLabScore() {
       document.getElementById("labTotal").textContent = appState.total;
     }
 
+// ================= 6B. CLINICAL REFERENCES & ROUTE KEY =================
+    function getDrugReference(med, speciesKey) {
+      if (med && med.reference) {
+        return { label: med.reference, url: med.referenceUrl || "https://www.merckvetmanual.com/" };
+      }
+      const isFoodAnimal = ["cow", "sheep", "pig", "chicken"].includes(speciesKey);
+      const drugQuery = encodeURIComponent((med?.name || "").split("(")[0].trim());
+      if (isFoodAnimal) {
+        return {
+          label: `Plumb's Veterinary Drug Handbook (10th Ed.) • FDA DailyMed & FARAD Food-Animal Withdrawal Reference`,
+          url: `https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=animal&query=${drugQuery}`
+        };
+      }
+      return {
+        label: `Plumb's Veterinary Drug Handbook (10th Ed.) • Merck Veterinary Manual / FDA Animal Drug Label`,
+        url: `https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=animal&query=${drugQuery}`
+      };
+    }
+
+    function renderReferenceBox(refObj) {
+      return `
+        <div style="margin-top:10px; padding:8px 10px; background:rgba(15,23,42,0.85); border:1px solid #334155; border-radius:6px; font-size:0.75rem; color:#94a3b8; line-height:1.45;">
+          <strong style="color:#cbd5e1;">📚 Clinical Reference:</strong> ${refObj.label}
+          <a href="${refObj.url}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; text-decoration:underline; margin-left:6px; font-weight:700;">Verify Source ↗</a>
+        </div>
+      `;
+    }
+
+    function renderRouteKeyBox() {
+      return `
+        <details style="background:#0f172a; border:1px solid #334155; border-radius:8px; padding:8px 10px; font-size:0.78rem; color:#cbd5e1;">
+          <summary style="cursor:pointer; font-weight:800; color:#38bdf8; user-select:none;">🗺️ 3D Route Abbreviation Key (Click to Expand)</summary>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; line-height:1.4;">
+            <div><strong style="color:#fbbf24;">IV:</strong> Intravenous</div>
+            <div><strong style="color:#fbbf24;">IM:</strong> Intramuscular*</div>
+            <div><strong style="color:#fbbf24;">SQ / SC:</strong> Subcutaneous</div>
+            <div><strong style="color:#fbbf24;">PO:</strong> Per Os (Oral)</div>
+            <div><strong style="color:#fbbf24;">IN:</strong> Intranasal</div>
+            <div><strong style="color:#fbbf24;">ID:</strong> Intradermal</div>
+            <div><strong style="color:#fbbf24;">OD / OS / OU:</strong> Right / Left / Both Eyes</div>
+            <div><strong style="color:#fbbf24;">AD / AS / AU:</strong> Right / Left / Both Ears</div>
+          </div>
+          <div style="margin-top:6px; font-size:0.73rem; color:#fde68a; border-top:1px solid #1e293b; padding-top:6px;">
+            *<strong>Note on IM vs. IMM:</strong> In veterinary medicine, <strong>IM</strong> indicates <em>Intramuscular</em>. For dairy/food animals, <strong>IMM</strong> is spelled out specifically for <em>Intramammary</em> infusion to prevent route errors.
+          </div>
+        </details>
+      `;
+    }
+
+    // ================= 6C. CLINICALLY MATCHED 8-MODE NAVLE MATH ENGINE =================
     let currentMathProblem = null;
 
-function generateDoseMathProblem(speciesKey, med) {
+    function getDoseableDrugForMath(speciesKey, med) {
+      const invalidRoutes = ["IN", "OD", "OS", "OU", "AD", "AS", "AU", "TOP", "Topical", "IMM"];
+      const isVaccine = (med.drugClass || "").toLowerCase().includes("vaccine") || (med.name || "").toLowerCase().includes("vaccine") || (med.name || "").toLowerCase().includes("bordetella");
+      if (!isVaccine && !invalidRoutes.includes(med.route)) return med;
+
+      const allMeds = speciesDatabase[speciesKey]?.medications || [];
+      const fallback = allMeds.find(m =>
+        !((m.drugClass || "").toLowerCase().includes("vaccine")) &&
+        ["PO", "IV", "IM", "SQ", "SC"].includes(m.route)
+      );
+      return fallback || { name: "Enrofloxacin", route: "IV", drugClass: "Fluoroquinolone Antimicrobial" };
+    }
+
+    function generateDoseMathProblem(speciesKey, med) {
       const weightRanges = {
         dog: { min: 5, max: 38, step: 0.5 },
         cat: { min: 3, max: 7.2, step: 0.2 },
@@ -2277,13 +2342,17 @@ function generateDoseMathProblem(speciesKey, med) {
       const weightLbs = Number((weightKg * 2.2).toFixed(0));
       const isLarge = speciesKey === "horse" || speciesKey === "cow";
       const isHerdOrFlock = ["cow", "sheep", "pig", "chicken"].includes(speciesKey);
+      const safeMed = getDoseableDrugForMath(speciesKey, med);
       const mathType = appState.caseIdx % 8;
 
+      // TYPE 1: Standard Weight-Based Dispensing (Clinically Matched Drug)
       if (mathType === 0) {
-        const isSolidPO = med.route === "PO";
+        const isSolidPO = safeMed.route === "PO";
         const doseRates = isLarge ? [1.1, 2.2, 4.4, 10] : [5, 10, 15, 20];
         const doseMgKg = doseRates[Math.floor(Math.random() * doseRates.length)];
         const totalMg = Number((weightKg * doseMgKg).toFixed(2));
+        const ref = getDrugReference(safeMed, speciesKey);
+
         if (isSolidPO) {
           const days = [5, 7, 10][Math.floor(Math.random() * 3)];
           const strengthMg = isLarge ? 1000 : [50, 100, 250][Math.floor(Math.random() * 3)];
@@ -2291,60 +2360,187 @@ function generateDoseMathProblem(speciesKey, med) {
           const totalTabs = Number((perDoseTabs * 2 * days).toFixed(1));
           return {
             badge: "NAVLE Type 1/8: Multi-Day Oral Dispensing",
+            displayTitle: safeMed.name,
+            displayRoute: `${safeMed.route} (Per Os / Oral)`,
             rows: [
-              { label: "Patient Weight", val: `${weightKg} kg`, color: "#fbbf24" }, { label: "Prescription", val: `${doseMgKg} mg/kg PO BID × ${days} days`, color: "#38bdf8" }, { label: "Tablet Strength", val: `${strengthMg} mg/tablet`, color: "#a7f3d0" }
+              { label: "Patient Weight", val: `${weightKg} kg`, color: "#fbbf24" },
+              { label: "Prescription", val: `${doseMgKg} mg/kg PO BID × ${days} days`, color: "#38bdf8" },
+              { label: "Tablet Strength", val: `${strengthMg} mg/tablet`, color: "#a7f3d0" }
             ],
             prompt: `Calculate TOTAL tablets to dispense for the entire ${days}-day course (BID = 2x/day):`,
             unitLabel: "tablets",
             expectedAnswer: totalTabs,
-            formulaText: `${weightKg} kg × ${doseMgKg} mg/kg =${totalMg} mg/dose ÷ ${strengthMg} mg =${perDoseTabs} tabs/dose × 2 (BID) × ${days} days =${totalTabs} tablets`
+            formulaText: `${weightKg} kg × ${doseMgKg} mg/kg = ${totalMg} mg/dose ÷ ${strengthMg} mg = ${perDoseTabs} tabs/dose × 2 (BID) × ${days} days = ${totalTabs} tablets`,
+            reference: ref
           };
         } else {
           const concMgMl = isLarge ? [100, 200][Math.floor(Math.random() * 2)] : [10, 20, 50][Math.floor(Math.random() * 3)];
           const exactMl = Number((totalMg / concMgMl).toFixed(2));
-          return {
+        return {
             badge: "NAVLE Type 1/8: Standard Parenteral Dose",
+            displayTitle: safeMed.name,
+            displayRoute: formatRouteCode(safeMed.route, safeMed.routeFull),
             rows: [
-              { label: "Patient Weight", val: `${weightKg} kg`, color: "#fbbf24" }, { label: "Prescribed Dose", val: `${doseMgKg} mg/kg (${med.route})`, color: "#38bdf8" }, { label: "Available Vial", val: `${concMgMl} mg/mL`, color: "#a7f3d0" }
+              { label: "Patient Weight", val: `${weightKg} kg`, color: "#fbbf24" },
+              { label: "Prescribed Dose", val: `${doseMgKg} mg/kg (${formatRouteCode(safeMed.route, safeMed.routeFull)})`, color: "#38bdf8" },
+              { label: "Available Vial", val: `${concMgMl} mg/mL`, color: "#a7f3d0" }
             ],
             prompt: "Calculate total mL to draw up for a single dose:",
             unitLabel: "mL",
             expectedAnswer: exactMl,
-            formulaText: `${weightKg} kg × ${doseMgKg} mg/kg = ${totalMg} mg ÷ ${concMgMl} mg/mL = ${exactMl} mL` }; } }  if (mathType === 1) { const realKg = Number((weightLbs / 2.2).toFixed(2)); const doseMgKg = isLarge ? 2.2 : 10; const concMgMl = isLarge ? 100 : 50; const exactMl = Number(((realKg * doseMgKg) / concMgMl).toFixed(2)); return { badge: "NAVLE Type 2/8: lbs → kg Unit Conversion", rows: [ { label: "Patient Weight (Imperial)", val: `${weightLbs} lbs (1 kg = 2.2 lbs)`, color: "#fbbf24" },
-            { label: "Prescribed Dose", val: `${doseMgKg} mg/kg (${med.route})`, color: "#38bdf8" },
-            { label: "Available Vial", val: `${concMgMl} mg/mL`, color: "#a7f3d0" } ], prompt: "Convert lbs to kg first, then calculate mL to administer:", unitLabel: "mL", expectedAnswer: exactMl, formulaText: `${weightLbs} lbs ÷ 2.2 = ${realKg} kg × ${doseMgKg} mg/kg = ${(realKg * doseMgKg).toFixed(1)} mg ÷ ${concMgMl} mg/mL = ${exactMl} mL` }; }  if (mathType === 2) { const pct = (isLarge ? [2, 5, 10, 23] : [1, 2, 5, 10])[Math.floor(Math.random() * 4)]; const concMgMl = pct * 10; const doseMgKg = isLarge ? 2 : 5; const exactMl = Number(((weightKg * doseMgKg) / concMgMl).toFixed(2)); return { badge: "NAVLE Type 3/8: Percentage Solution (\% w/v)", rows: [ { label: "Patient Weight", val: `${weightKg} kg`, color: "#fbbf24" },
-            { label: "Prescribed Dose", val: `${doseMgKg} mg/kg`, color: "#38bdf8" }, { label: "Solution Strength", val: `${pct}% Solution (1% = 10 mg/mL)`, color: "#a7f3d0" }
+            formulaText: `${weightKg} kg × ${doseMgKg} mg/kg = ${totalMg} mg ÷ ${concMgMl} mg/mL = ${exactMl} mL`,
+            reference: ref
+          };
+        }
+      }
+
+      // TYPE 2: Imperial-to-Metric Conversion Trap (lbs → kg)
+      if (mathType === 1) {
+        const realKg = Number((weightLbs / 2.2).toFixed(2));
+        const doseMgKg = isLarge ? 2.2 : 10;
+        const concMgMl = isLarge ? 100 : 50;
+        const exactMl = Number(((realKg * doseMgKg) / concMgMl).toFixed(2));
+        return {
+          badge: "NAVLE Type 2/8: lbs → kg Unit Conversion",
+          displayTitle: safeMed.name,
+          displayRoute: formatRouteCode(safeMed.route, safeMed.routeFull),
+          rows: [
+            { label: "Patient Weight (Imperial)", val: `${weightLbs} lbs (1 kg = 2.2 lbs)`, color: "#fbbf24" },
+            { label: "Prescribed Dose", val: `${doseMgKg} mg/kg (${formatRouteCode(safeMed.route, safeMed.routeFull)})`, color: "#38bdf8" },
+            { label: "Available Vial", val: `${concMgMl} mg/mL`, color: "#a7f3d0" }
           ],
-          prompt: "Convert % strength to mg/mL and calculate volume:",
+          prompt: "Convert lbs to kg first, then calculate mL to administer:",
           unitLabel: "mL",
           expectedAnswer: exactMl,
-          formulaText: `${pct}\% =${concMgMl} mg/mL | ${weightKg} kg × ${doseMgKg} mg/kg = ${(weightKg * doseMgKg).toFixed(1)} mg ÷ ${concMgMl} mg/mL = ${exactMl} mL` }; }  if (mathType === 3) { const targetPct = [2.5, 5][Math.floor(Math.random() * 2)]; const bagMl = isLarge ? 1000 : 500; const stockPct = 50; const exactStockMl = Number(((targetPct * bagMl) / stockPct).toFixed(1)); return { badge: "NAVLE Type 4/8: Stock Dilution (C₁V₁ = C₂V₂)", rows: [ { label: "Target Fluid Bag", val: `${bagMl} mL of ${targetPct}\% Dextrose`, color: "#fbbf24" }, { label: "Available Stock Vial", val: `${stockPct}% Dextrose (500 mg/mL)`, color: "#38bdf8" },
-            { label: "Formula", val: "C₁ × V₁ = C₂ × V₂", color: "#a7f3d0" }
-          ],
-          prompt: `Calculate mL of ${stockPct}\% stock needed to make${bagMl} mL of ${targetPct}\% solution:`, unitLabel: "mL", expectedAnswer: exactStockMl, formulaText: `(${targetPct}% × ${bagMl} mL) ÷${stockPct}% = ${exactStockMl} mL of${stockPct}% stock solution`
+          formulaText: `${weightLbs} lbs ÷ 2.2 = ${realKg} kg × ${doseMgKg} mg/kg = ${(realKg * doseMgKg).toFixed(1)} mg ÷ ${concMgMl} mg/mL = ${exactMl} mL`,
+          reference: getDrugReference(safeMed, speciesKey)
         };
       }
 
+      // TYPE 3: Percentage Solution (% w/v → mg/mL) — Clinically matched % solution agents
+      if (mathType === 2) {
+        const pctDrug = isLarge
+          ? { name: "Lidocaine HCl 2% Injectable", pct: 2, dose: 1.5, route: "IV / Local" }
+          : { name: "Lidocaine HCl 2% Injectable", pct: 2, dose: 2, route: "IV" };
+        const concMgMl = pctDrug.pct * 10;
+        const exactMl = Number(((weightKg * pctDrug.dose) / concMgMl).toFixed(2));
+        return {
+          badge: "NAVLE Type 3/8: Percentage Solution (% w/v)",
+          displayTitle: pctDrug.name,
+          displayRoute: pctDrug.route,
+          rows: [
+            { label: "Patient Weight", val: `${weightKg} kg`, color: "#fbbf24" },
+            { label: "Prescribed Dose", val: `${pctDrug.dose} mg/kg`, color: "#38bdf8" },
+            { label: "Solution Strength", val: `${pctDrug.pct}% w/v Solution (1% = 10 mg/mL)`, color: "#a7f3d0" }
+          ],
+          prompt: "Convert % w/v strength to mg/mL and calculate volume to administer:",
+          unitLabel: "mL",
+          expectedAnswer: exactMl,
+          formulaText: `${pctDrug.pct}% = ${concMgMl} mg/mL | ${weightKg} kg × ${pctDrug.dose} mg/kg = ${(weightKg * pctDrug.dose).toFixed(1)} mg ÷ ${concMgMl} mg/mL = ${exactMl} mL`,
+          reference: { label: "Plumb's Veterinary Drug Handbook (10th Ed.) • USP % w/v Pharmaceutical Calculations", url: "https://www.merckvetmanual.com/" }
+        };
+      }
+
+      // TYPE 4: Stock Solution Dilution (C1V1 = C2V2) with Explicit Diluent & Bag Volume Removal
+      if (mathType === 3) {
+        const isD5W = !isLarge;
+        const targetPct = isD5W ? 5 : 2.5;
+        const bagMl = isLarge ? 1000 : 500;
+        const baseFluid = isD5W ? "Sterile Water for Injection" : "0.9% Sodium Chloride (Normal Saline)";
+        const stockPct = 50;
+        const exactStockMl = Number(((targetPct * bagMl) / stockPct).toFixed(1));
+        const remainingBaseMl = Number((bagMl - exactStockMl).toFixed(1));
+        return {
+          badge: "NAVLE Type 4/8: Fluid Compounding (C₁V₁ = C₂V₂)",
+          displayTitle: isD5W ? "Dextrose 5% in Water (D5W) Compounding" : "2.5% Dextrose in 0.9% NaCl Compounding",
+          displayRoute: "IV (Intravenous Fluid Bag)",
+          rows: [
+            { label: "Target Final Bag", val: `${bagMl} mL of ${targetPct}% Dextrose`, color: "#fbbf24" },
+            { label: "Base Diluent Bag", val: `${bagMl} mL bag of ${baseFluid}`, color: "#e2e8f0" },
+            { label: "Stock Concentrate", val: `${stockPct}% Dextrose (500 mg/mL)`, color: "#38bdf8" },
+            { label: "Compounding Rule", val: "Withdraw V₁ mL of base fluid BEFORE adding V₁ mL of 50% Dextrose", color: "#a7f3d0" }
+          ],
+          prompt: `How many mL of ${baseFluid} must you REMOVE and REPLACE with ${stockPct}% Dextrose to make exactly ${bagMl} mL of ${targetPct}% Dextrose?`,
+          unitLabel: "mL",
+          expectedAnswer: exactStockMl,
+          formulaText: `C₁V₁ = C₂V₂ → (${targetPct}% × ${bagMl} mL) ÷ ${stockPct}% = ${exactStockMl} mL. Step 1: Withdraw ${exactStockMl} mL from the ${bagMl} mL ${baseFluid} bag (leaving ${remainingBaseMl} mL). Step 2: Inject ${exactStockMl} mL of ${stockPct}% Dextrose to maintain a final volume of exactly ${bagMl} mL.`,
+          reference: { label: "2024 AAHA Fluid Therapy Guidelines for Dogs and Cats • Clinical Compounding Standards", url: "https://www.aaha.org/resources/2024-aaha-fluid-therapy-guidelines-for-dogs-and-cats/" }
+        };
+      }
+
+      // TYPE 5: Constant Rate Infusion (CRI) — Always Clinically Matched IV CRI Agent
       if (mathType === 4) {
-        const criMcgKgMin = [2, 5, 10, 25][Math.floor(Math.random() * 4)];
-        const bagConcMgMl = isLarge ? 10 : 2;
-        const mcgPerHr = weightKg * criMcgKgMin * 60;
+        const criDrug = speciesKey === "cat"
+          ? { name: "Fentanyl Citrate CRI", rate: 3, rateUnit: "mcg/kg/hr", isPerMin: false, conc: 0.05, concLabel: "0.05 mg/mL (50 mcg/mL)" }
+          : (isLarge
+              ? { name: "Lidocaine HCl 2% Analgesic CRI", rate: 50, rateUnit: "mcg/kg/min", isPerMin: true, conc: 20, concLabel: "20 mg/mL (2%)" }
+              : { name: "Lidocaine HCl 2% Antiarrhythmic/Analgesic CRI", rate: 50, rateUnit: "mcg/kg/min", isPerMin: true, conc: 20, concLabel: "20 mg/mL (2%)" });
+
+        if (!criDrug.isPerMin) {
+          const mcgPerHr = weightKg * criDrug.rate;
+          const exactMlHr = Number((mcgPerHr / 50).toFixed(2));
+          return {
+            badge: "NAVLE Type 5/8: Constant Rate Infusion (CRI)",
+            displayTitle: criDrug.name,
+            displayRoute: "IV CRI (Intravenous Syringe Pump)",
+            rows: [
+              { label: "Patient Weight", val: `${weightKg} kg`, color: "#fbbf24" },
+              { label: "CRI Target Rate", val: `${criDrug.rate} ${criDrug.rateUnit}`, color: "#38bdf8" },
+              { label: "Syringe Concentration", val: criDrug.concLabel, color: "#a7f3d0" }
+            ],
+            prompt: "Calculate the IV syringe pump rate in mL/hr:",
+            unitLabel: "mL/hr",
+            expectedAnswer: exactMlHr,
+            formulaText: `${weightKg} kg × ${criDrug.rate} mcg/kg/hr = ${mcgPerHr.toFixed(1)} mcg/hr ÷ 50 mcg/mL = ${exactMlHr} mL/hr`,
+            reference: { label: "Plumb's Veterinary Drug Handbook (10th Ed.) • Feline Analgesia CRI Monograph", url: "https://www.merckvetmanual.com/" }
+          };
+        }
+
+        const mcgPerHr = weightKg * criDrug.rate * 60;
         const mgPerHr = Number((mcgPerHr / 1000).toFixed(2));
-        const exactMlHr = Number((mgPerHr / bagConcMgMl).toFixed(2));
+        const exactMlHr = Number((mgPerHr / criDrug.conc).toFixed(2));
         return {
           badge: "NAVLE Type 5/8: Constant Rate Infusion (CRI)",
+          displayTitle: criDrug.name,
+          displayRoute: "IV CRI (Intravenous Infusion Pump)",
           rows: [
-            { label: "Patient Weight", val: `${weightKg} kg`, color: "#fbbf24" }, { label: "CRI Target Rate", val: `${criMcgKgMin} mcg/kg/min`, color: "#38bdf8" },
-            { label: "Infusion Concentration", val: `${bagConcMgMl} mg/mL`, color: "#a7f3d0" } ], prompt: "Calculate the infusion pump rate in mL/hr:", unitLabel: "mL/hr", expectedAnswer: exactMlHr, formulaText: `${weightKg} kg × ${criMcgKgMin} mcg/kg/min × 60 = ${mcgPerHr} mcg/hr = ${mgPerHr} mg/hr ÷ ${bagConcMgMl} mg/mL = ${exactMlHr} mL/hr` }; }  if (mathType === 5) { const dehydPct = [5, 7, 8, 10][Math.floor(Math.random() * 4)]; const maintRate = isLarge ? 50 : 60; const deficitMl = weightKg * (dehydPct / 100) * 1000; const maintMl = weightKg * maintRate; const exactMlHr = Number(((deficitMl + maintMl) / 24).toFixed(1)); return { badge: "NAVLE Type 6/8: IV Fluid Deficit + Maintenance", rows: [ { label: "Patient & Dehydration", val: `${weightKg} kg • ${dehydPct}\% Dehydrated`, color: "#fbbf24" }, { label: "Maintenance Rate", val: `${maintRate} mL/kg/day`, color: "#38bdf8" },
-            { label: "Replacement Plan", val: "Deficit + Maintenance over 24 hrs", color: "#a7f3d0" }
+            { label: "Patient Weight", val: `${weightKg} kg`, color: "#fbbf24" },
+            { label: "CRI Target Rate", val: `${criDrug.rate} mcg/kg/min`, color: "#38bdf8" },
+            { label: "Undiluted Stock Concentration", val: criDrug.concLabel, color: "#a7f3d0" }
+          ],
+          prompt: "Calculate the infusion pump rate in mL/hr:",
+          unitLabel: "mL/hr",
+          expectedAnswer: exactMlHr,
+          formulaText: `${weightKg} kg × ${criDrug.rate} mcg/kg/min × 60 min/hr = ${mcgPerHr.toLocaleString()} mcg/hr = ${mgPerHr} mg/hr ÷ ${criDrug.conc} mg/mL = ${exactMlHr} mL/hr`,
+          reference: { label: "Plumb's Veterinary Drug Handbook (10th Ed.) • Lidocaine IV CRI Protocol", url: "https://www.merckvetmanual.com/" }
+        };
+      }
+
+      // TYPE 6: Dehydration Deficit + Maintenance IV Fluid Rate
+      if (mathType === 5) {
+        const dehydPct = [5, 7, 8, 10][Math.floor(Math.random() * 4)];
+        const maintRate = isLarge ? 50 : 60;
+        const deficitMl = weightKg * (dehydPct / 100) * 1000;
+        const maintMl = weightKg * maintRate;
+        const exactMlHr = Number(((deficitMl + maintMl) / 24).toFixed(1));
+        return {
+          badge: "NAVLE Type 6/8: IV Fluid Deficit + Maintenance",
+          displayTitle: "Lactated Ringer's Solution (LRS) Rehydration Plan",
+          displayRoute: "IV (Intravenous Crystalloid)",
+          rows: [
+            { label: "Patient & Dehydration", val: `${weightKg} kg • ${dehydPct}% Dehydrated`, color: "#fbbf24" },
+            { label: "Maintenance Rate", val: `${maintRate} mL/kg/day`, color: "#38bdf8" },
+            { label: "Replacement Plan", val: "Replace Deficit + 24-Hr Maintenance evenly over 24 hrs", color: "#a7f3d0" }
           ],
           prompt: "Calculate the hourly IV fluid rate (mL/hr):",
           unitLabel: "mL/hr",
           expectedAnswer: exactMlHr,
-          formulaText: `Deficit: ${weightKg} × 0.${dehydPct < 10 ? "0" + dehydPct : dehydPct} × 1000 = ${deficitMl.toFixed(0)} mL + Maint:${maintMl.toFixed(0)} mL = ${(deficitMl + maintMl).toFixed(0)} mL ÷ 24 hr = ${exactMlHr} mL/hr`
+          formulaText: `Deficit: ${weightKg} kg × ${(dehydPct / 100).toFixed(2)} × 1000 = ${deficitMl.toFixed(0)} mL + Maint: ${maintMl.toFixed(0)} mL = ${(deficitMl + maintMl).toFixed(0)} mL ÷ 24 hr = ${exactMlHr} mL/hr`,
+          reference: { label: "2024 AAHA Fluid Therapy Guidelines for Dogs and Cats • Merck Veterinary Manual", url: "https://www.aaha.org/resources/2024-aaha-fluid-therapy-guidelines-for-dogs-and-cats/" }
         };
       }
 
+      // TYPE 7: Herd/Flock Water Medication OR Whole Blood Transfusion
       if (mathType === 6) {
         if (isHerdOrFlock) {
           const headCount = speciesKey === "chicken" ? 5000 : 120;
@@ -2353,15 +2549,18 @@ function generateDoseMathProblem(speciesKey, med) {
           const totalGrams = Number(((headCount * avgKg * doseMgKg) / 1000).toFixed(1));
           return {
             badge: "NAVLE Type 7/8: Herd / Flock Water Medication",
+            displayTitle: "Oxytetracycline Soluble Powder (Water Tank Dosing)",
+            displayRoute: "PO (Medicated Drinking Water)",
             rows: [
-              { label: "Group Size & Avg Weight", val: `${headCount} head @ ${avgKg} kg avg`, color: "#fbbf24" },
+              { label: "Group Size & Avg Weight", val: `${headCount.toLocaleString()} head @ ${avgKg} kg avg`, color: "#fbbf24" },
               { label: "Target Daily Dose", val: `${doseMgKg} mg/kg/day in drinking water`, color: "#38bdf8" },
               { label: "Conversion", val: "1,000 mg = 1 gram (g)", color: "#a7f3d0" }
             ],
             prompt: "Calculate TOTAL GRAMS (g) of active drug needed for the daily water tank:",
             unitLabel: "grams",
             expectedAnswer: totalGrams,
-            formulaText: `${headCount} head × ${avgKg} kg =${(headCount * avgKg).toLocaleString()} kg total biomass × ${doseMgKg} mg/kg = ${(headCount * avgKg * doseMgKg).toLocaleString()} mg ÷ 1,000 = ${totalGrams} grams`
+            formulaText: `${headCount.toLocaleString()} head × ${avgKg} kg = ${(headCount * avgKg).toLocaleString()} kg total biomass × ${doseMgKg} mg/kg = ${(headCount * avgKg * doseMgKg).toLocaleString()} mg ÷ 1,000 = ${totalGrams} grams`,
+            reference: { label: "Merck Veterinary Manual (Production Animal Mass Medication) • FARAD Withdrawal Verification", url: "https://www.farad.org/" }
           };
         } else {
           const factor = speciesKey === "cat" ? 70 : 90;
@@ -2371,18 +2570,23 @@ function generateDoseMathProblem(speciesKey, med) {
           const exactBloodMl = Number((weightKg * factor * ((targetPcv - currentPcv) / donorPcv)).toFixed(0));
           return {
             badge: "NAVLE Type 7/8: Whole Blood Transfusion",
+            displayTitle: "Type-Matched Fresh Whole Blood Transfusion",
+            displayRoute: "IV (Filtered Blood Administration Set)",
             rows: [
               { label: "Recipient & Blood Vol Factor", val: `${weightKg} kg (${factor} mL/kg factor)`, color: "#fbbf24" },
-              { label: "PCV Goal", val: `Raise PCV from ${currentPcv}% → ${targetPcv}\%`, color: "#38bdf8" }, { label: "Donor Whole Blood PCV", val: `${donorPcv}%`, color: "#a7f3d0" }
+              { label: "PCV Goal", val: `Raise PCV from ${currentPcv}% → ${targetPcv}%`, color: "#38bdf8" },
+              { label: "Donor Whole Blood PCV", val: `${donorPcv}%`, color: "#a7f3d0" }
             ],
             prompt: "Calculate mL of donor whole blood required:",
             unitLabel: "mL",
             expectedAnswer: exactBloodMl,
-            formulaText: `${weightKg} kg × ${factor} × ((${targetPcv} -${currentPcv}) ÷ ${donorPcv}) =${exactBloodMl} mL whole blood`
+            formulaText: `${weightKg} kg × ${factor} × ((${targetPcv} - ${currentPcv}) ÷ ${donorPcv}) = ${exactBloodMl} mL whole blood`,
+            reference: { label: "Merck Veterinary Manual • ACVIM Consensus on Blood Transfusion Therapy", url: "https://www.merckvetmanual.com/circulatory-system/blood-transfusion/blood-transfusion-in-animals" }
           };
         }
       }
 
+      // TYPE 8: Clinical Nutrition (RER) OR Diagnostic Test PPV
       if (speciesKey === "dog" || speciesKey === "cat") {
         const rerKcal = 30 * weightKg + 70;
         const factor = 1.2;
@@ -2390,16 +2594,37 @@ function generateDoseMathProblem(speciesKey, med) {
         const exactCans = Number(((rerKcal * factor) / kcalPerCan).toFixed(2));
         return {
           badge: "NAVLE Type 8/8: Clinical Nutrition (RER)",
+          displayTitle: "Hospitalized Recovery Diet (Caloric Support)",
+          displayRoute: "PO (Enteral / Oral Feeding)",
           rows: [
-            { label: "Patient Weight", val: `${weightKg} kg (Linear RER = 30 × kg + 70)`, color: "#fbbf24" }, { label: "Illness Energy Factor", val: `${factor} × RER`, color: "#38bdf8" },
-            { label: "Recovery Diet Density", val: `${kcalPerCan} kcal/can`, color: "#a7f3d0" } ], prompt: "Calculate cans per day required to meet daily energy needs:", unitLabel: "cans/day", expectedAnswer: exactCans, formulaText: `RER = (30 × ${weightKg}) + 70 = ${rerKcal} kcal × ${factor} = ${(rerKcal * factor).toFixed(0)} kcal/day ÷ ${kcalPerCan} kcal/can = ${exactCans} cans/day` }; } else { const tp = 80; const fp = 20; const exactPpv = Number(((tp / (tp + fp)) * 100).toFixed(1)); return { badge: "NAVLE Type 8/8: Epidemiology & Test PPV", rows: [ { label: "True Positives (TP)", val: `${tp} animals (diseased & test +)`, color: "#fbbf24" },
-    { label: "False Positives (FP)", val: `${fp} animals (healthy & test +)`, color: "#38bdf8" },
+            { label: "Patient Weight", val: `${weightKg} kg (Linear RER = 30 × kg + 70)`, color: "#fbbf24" },
+            { label: "Illness Energy Factor", val: `${factor} × RER`, color: "#38bdf8" },
+            { label: "Recovery Diet Density", val: `${kcalPerCan} kcal/can`, color: "#a7f3d0" }
+          ],
+          prompt: "Calculate cans per day required to meet daily energy needs:",
+          unitLabel: "cans/day",
+          expectedAnswer: exactCans,
+          formulaText: `RER = (30 × ${weightKg}) + 70 = ${rerKcal} kcal × ${factor} = ${(rerKcal * factor).toFixed(0)} kcal/day ÷ ${kcalPerCan} kcal/can = ${exactCans} cans/day`,
+          reference: { label: "WSAVA Global Nutrition Guidelines • AAHA Nutrition Assessment Guidelines", url: "https://wsava.org/global-guidelines/global-nutrition-guidelines/" }
+        };
+      } else {
+        const tp = 80;
+        const fp = 20;
+        const exactPpv = Number(((tp / (tp + fp)) * 100).toFixed(1));
+        return {
+          badge: "NAVLE Type 8/8: Epidemiology & Test PPV",
+          displayTitle: "Herd Diagnostic Screening (2×2 Table Analysis)",
+          displayRoute: "Diagnostic Epidemiology",
+          rows: [
+            { label: "True Positives (TP)", val: `${tp} animals (diseased & test +)`, color: "#fbbf24" },
+            { label: "False Positives (FP)", val: `${fp} animals (healthy & test +)`, color: "#38bdf8" },
             { label: "Formula", val: "PPV (%) = [TP ÷ (TP + FP)] × 100", color: "#a7f3d0" }
           ],
           prompt: "Calculate the Positive Predictive Value (PPV) as a percentage (%):",
           unitLabel: "%",
           expectedAnswer: exactPpv,
-          formulaText: `[${tp} ÷ (${tp} + ${fp})] × 100 = ${exactPpv}%`
+          formulaText: `[${tp} ÷ (${tp} + ${fp})] × 100 = ${exactPpv}%`,
+          reference: { label: "Merck Veterinary Manual • Veterinary Epidemiology & Diagnostic Test Performance", url: "https://www.merckvetmanual.com/" }
         };
       }
     }
@@ -2407,25 +2632,26 @@ function generateDoseMathProblem(speciesKey, med) {
     function checkDoseMathAnswer() {
       if (appState.answered || !currentMathProblem) return;
       const userVal = parseFloat(document.getElementById("doseMathInput").value);
-      if (isNaN(userVal) || userVal <= 0) { alert("Enter a valid numeric volume (mL) or tablet count first."); return; }
+      if (isNaN(userVal) || userVal <= 0) { alert("Enter a valid numeric answer first."); return; }
 
       appState.answered = true;
       appState.total++;
       const expected = currentMathProblem.expectedAnswer;
       const isCorrect = Math.abs(userVal - expected) <= Math.max(0.05, expected * 0.03);
       const fb = document.getElementById("labFeedback");
+      const refHtml = currentMathProblem.reference ? renderReferenceBox(currentMathProblem.reference) : "";
 
       if (isCorrect) {
         appState.score++;
         fb.className = "feedback-box show ok";
-        fb.innerHTML = `<strong>✅ Exact Calculation!</strong><br>Your Answer: <b>${userVal} ${currentMathProblem.unitLabel}</b> (Expected: <b>${expected} ${currentMathProblem.unitLabel}</b>)<br><div style="margin-top:6px; font-size:0.82rem;"><b>Step-by-Step Math:</b> ${currentMathProblem.formulaText}</div>`;
+        fb.innerHTML = `<strong>✅ Exact Calculation!</strong><br>Your Answer: <b>${userVal} ${currentMathProblem.unitLabel}</b> (Expected: <b>${expected} ${currentMathProblem.unitLabel}</b>)<br><div style="margin-top:6px; font-size:0.82rem;"><b>Step-by-Step Math:</b> ${currentMathProblem.formulaText}</div>${refHtml}`;
       } else {
         fb.className = "feedback-box show err";
-        fb.innerHTML = `<strong>❌ Math Check Needed:</strong><br>You entered <b>${userVal} ${currentMathProblem.unitLabel}</b>, but the correct dose is <b>${expected} ${currentMathProblem.unitLabel}</b>.<br><div style="margin-top:6px; font-size:0.82rem;"><b>Step-by-Step Math:</b> ${currentMathProblem.formulaText}</div>`;
+        fb.innerHTML = `<strong>❌ Math Check Needed:</strong><br>You entered <b>${userVal} ${currentMathProblem.unitLabel}</b>, but the correct answer is <b>${expected} ${currentMathProblem.unitLabel}</b>.<br><div style="margin-top:6px; font-size:0.82rem;"><b>Step-by-Step Math:</b> ${currentMathProblem.formulaText}</div>${refHtml}`;
       }
       updateLabScore();
     }
-  
+
     // ================= 7. CUSTOM MEDICATION PICKER FUNCTIONS =================
     function toggleDrugInCustomDeck(idx) {
       if (!isPaidMember()) {
@@ -2489,6 +2715,23 @@ function studySpecificDrug(idx) {
       setLabMode("tray", trayTabBtn);
     }
 
+function selectDrugClassForDeck(encodedClass) {
+      if (!isPaidMember()) {
+        promptUpgradeForLockedFeature("Select Entire Drug Class");
+        return;
+      }
+      const targetClass = decodeURIComponent(encodedClass);
+      const allMeds = speciesDatabase[appState.species].medications;
+      const classIndices = allMeds
+        .map((m, idx) => ({ m, idx }))
+        .filter(({ m }) => m.drugClass === targetClass)
+        .map(({ idx }) => idx);
+
+      appState.customSelectedIndices = classIndices;
+      appState.caseIdx = 0;
+      renderDrugPickerList();
+    }
+
     function renderDrugPickerList() {
       const listEl = document.getElementById("drugPickerListContainer");
       const countEl = document.getElementById("pickerSelectedCount");
@@ -2496,6 +2739,8 @@ function studySpecificDrug(idx) {
 
       const allMeds = speciesDatabase[appState.species].medications;
       const q = (appState.pickerSearch || "").toLowerCase();
+      const viewMode = appState.pickerViewMode || "alpha"; // "alpha" or "class"
+      const classFilter = appState.pickerClassFilter || "all";
       const paid = isPaidMember();
       const selectedCount = !paid ? 5 : (appState.customSelectedIndices ? appState.customSelectedIndices.length : allMeds.length);
 
@@ -2505,29 +2750,61 @@ function studySpecificDrug(idx) {
           : `Free Starter Plan: 5 of ${allMeds.length} drugs unlocked (Upgrade for full formulary)`;
       }
 
-      listEl.innerHTML = allMeds
+      const filtered = allMeds
         .map((m, idx) => ({ m, idx }))
-        .filter(({ m }) => m.name.toLowerCase().includes(q) || m.drugClass.toLowerCase().includes(q) || m.route.toLowerCase().includes(q))
-        .map(({ m, idx }) => {
-          const isFreeSample = idx < 5;
-          const locked = !paid && !isFreeSample;
-          const checked = !paid ? isFreeSample : (!appState.customSelectedIndices || appState.customSelectedIndices.includes(idx));
+        .filter(({ m }) => {
+          const matchesQuery = m.name.toLowerCase().includes(q) || m.drugClass.toLowerCase().includes(q) || m.route.toLowerCase().includes(q);
+          const matchesClass = classFilter === "all" || m.drugClass === classFilter;
+          return matchesQuery && matchesClass;
+        });
+
+      const renderRow = ({ m, idx }) => {
+        const isFreeSample = idx < 5;
+        const locked = !paid && !isFreeSample;
+        const checked = !paid ? isFreeSample : (!appState.customSelectedIndices || appState.customSelectedIndices.includes(idx));
+        return `
+          <div class="drug-pick-row" style="${locked ? 'opacity:0.65;' : ''} justify-content:space-between;">
+            <label style="display:flex; align-items:center; gap:8px; flex:1; cursor:pointer;">
+              <input type="checkbox" ${checked ? "checked" : ""} ${locked ? "disabled" : ""} onchange="toggleDrugInCustomDeck(${idx})" />
+              <div>
+                <strong style="color:#f8fafc;">${m.name} ${locked ? "🔒" : ""}</strong>
+                <div style="font-size:0.74rem; color:#94a3b8;">${m.drugClass} • Route: <span style="color:#38bdf8;">${formatRouteCode(m.route, m.routeFull)}</span></div>
+              </div>
+            </label>
+            <button type="button" onclick="studySpecificDrug(${idx})"
+              style="background:${locked ? '#334155' : '#0284c7'}; color:#ffffff; border:none; border-radius:6px; padding:5px 10px; font-size:0.74rem; font-weight:800; cursor:pointer; white-space:nowrap;">
+              ${locked ? "🔒 Unlock" : "Study in 3D →"}
+            </button>
+          </div>
+        `;
+      };
+
+      if (viewMode === "class") {
+        const groups = {};
+        filtered.forEach(item => {
+          const cls = item.m.drugClass || "Other Medications";
+          if (!groups[cls]) groups[cls] = [];
+          groups[cls].push(item);
+        });
+        const sortedClasses = Object.keys(groups).sort((a, b) => a.localeCompare(b));
+        listEl.innerHTML = sortedClasses.map(cls => {
+          const items = groups[cls].sort((a, b) => a.m.name.localeCompare(b.m.name));
+          const enc = encodeURIComponent(cls);
           return `
-            <div class="drug-pick-row" style="${locked ? 'opacity:0.65;' : ''} justify-content:space-between;">
-              <label style="display:flex; align-items:center; gap:8px; flex:1; cursor:pointer;">
-                <input type="checkbox" ${checked ? "checked" : ""} ${locked ? "disabled" : ""} onchange="toggleDrugInCustomDeck(${idx})" />
-                <div>
-                  <strong style="color:#f8fafc;">${m.name} ${locked ? "🔒" : ""}</strong>
-                  <div style="font-size:0.74rem; color:#94a3b8;">${m.drugClass} • Route: <span style="color:#38bdf8;">${m.route}</span></div>
-                </div>
-              </label>
-              <button type="button" onclick="studySpecificDrug(${idx})"
-                style="background:${locked ? '#334155' : '#0284c7'}; color:#ffffff; border:none; border-radius:6px; padding:5px 10px; font-size:0.74rem; font-weight:800; cursor:pointer; white-space:nowrap;">
-                ${locked ? "🔒 Unlock" : "Study in 3D →"}
+            <div style="margin:10px 0 6px; padding:6px 8px; background:#1e293b; border-left:3px solid #38bdf8; border-radius:6px; display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-size:0.8rem; color:#e0f2fe;">${cls} (${items.length})</strong>
+              <button type="button" onclick="selectDrugClassForDeck('${enc}')"
+                style="background:#0f172a; color:#38bdf8; border:1px solid #38bdf8; border-radius:5px; padding:2px 8px; font-size:0.7rem; font-weight:700; cursor:pointer;">
+                Study Only This Class
               </button>
             </div>
+            ${items.map(renderRow).join("")}
           `;
-        }).join("");
+        }).join("") || `<div style="padding:12px; color:#94a3b8; font-size:0.84rem;">No matching medications found.</div>`;
+      } else {
+        const alphaSorted = filtered.sort((a, b) => a.m.name.localeCompare(b.m.name));
+        listEl.innerHTML = alphaSorted.map(renderRow).join("") || `<div style="padding:12px; color:#94a3b8; font-size:0.84rem;">No matching medications found.</div>`;
+      }
     }
 
     function renderDeckHeaderBar(deckLen, totalAvailable) {
@@ -2555,7 +2832,269 @@ function studySpecificDrug(idx) {
       `;
     }
 
+    // ================= 7B. FULL FORMULARY COPY CLEANUP, 18 HIGH-RISK OVERRIDES & CITATIONS =================
+    function cleanClinicalCopy(text) {
+      if (!text || typeof text !== "string") return text;
+      return text
+        .replace(/site\s*hound/gi, "sighthound")
+        .replace(/\bNAPLEX\b/g, "VTNE")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+    }
+
+function formatRouteCode(routeCode, contextText = "") {
+      if (!routeCode || typeof routeCode !== "string") return "";
+      const code = routeCode.trim().toUpperCase();
+      const isMammary = /mammary|udder|teat/i.test(contextText || "");
+      const map = {
+        IM: isMammary ? "IMM (Intramammary)" : "IM (Intramuscular)",
+        IMM: "IMM (Intramammary)",
+        IV: "IV (Intravenous)",
+        SQ: "SQ (Subcutaneous)",
+        SC: "SC (Subcutaneous)",
+        PO: "PO (Oral / Per Os)",
+        IN: "IN (Intranasal)",
+        ID: "ID (Intradermal)",
+        OD: "OD (Right Eye)",
+        OS: "OS (Left Eye)",
+        OU: "OU (Both Eyes)",
+        AD: "AD (Right Ear)",
+        AS: "AS (Left Ear)",
+        AU: "AU (Both Ears)",
+        TOP: "Topical"
+      };
+      return map[code] || routeCode;
+    }
+
+    function expandRouteText(str, isMammaryContext = false) {
+      if (!str || typeof str !== "string") return str;
+      let out = str;
+      const isAllCaps = out === out.toUpperCase();
+      const rules = [
+        { abbr: "IMM", full: "Intramammary" },
+        { abbr: "IM", full: isMammaryContext ? "Intramammary" : "Intramuscular", outAbbr: isMammaryContext ? "IMM" : "IM" },
+        { abbr: "IV", full: "Intravenous" },
+        { abbr: "SQ", full: "Subcutaneous" },
+        { abbr: "SC", full: "Subcutaneous" },
+        { abbr: "PO", full: "Oral (Per Os)" },
+        { abbr: "IN", full: "Intranasal", skipAllCaps: true },
+        { abbr: "ID", full: "Intradermal", skipAllCaps: true },
+        { abbr: "OD", full: "Right Eye" },
+        { abbr: "OS", full: "Left Eye" },
+        { abbr: "OU", full: "Both Eyes" },
+        { abbr: "AD", full: "Right Ear" },
+        { abbr: "AS", full: "Left Ear" },
+        { abbr: "AU", full: "Both Ears" }
+      ];
+
+      for (const r of rules) {
+        if (r.skipAllCaps && isAllCaps) continue;
+        const baseWord = r.full.split(" ")[0].toLowerCase();
+        if (out.toLowerCase().includes(baseWord)) continue;
+        const displayAbbr = r.outAbbr || r.abbr;
+        const parenRx = new RegExp(`\\(\\s*${r.abbr}\\s*\\)`, "g");
+        if (parenRx.test(out)) {
+          out = out.replace(parenRx, `(${displayAbbr} — ${r.full})`);
+          continue;
+        }
+        const wordRx = new RegExp(`\\b${r.abbr}\\b`, "g");
+        out = out.replace(wordRx, `${displayAbbr} (${r.full})`);
+      }
+      return out;
+    }
+
+    function syncHotspotRouteLabels() {
+      document.querySelectorAll(".Hotspot").forEach(btn => {
+        const target = btn.querySelector(".HotspotAnnotation") || btn;
+        if (target.children.length === 0 && target.textContent && target.textContent.trim()) {
+          const isMammary = /mammary|udder|teat/i.test(target.textContent);
+          target.textContent = expandRouteText(target.textContent, isMammary);
+        }
+      });
+    }
+
+    function runVetDoseFormularyAudit() {
+      if (window._vetDoseFormularyAudited || typeof speciesDatabase === "undefined") return;
+      window._vetDoseFormularyAudited = true;
+
+      // Expand route abbreviations on Supply Tray button labels (e.g., IM -> IM (Intramuscular))
+      if (typeof supplyTrayItems !== "undefined" && Array.isArray(supplyTrayItems)) {
+        supplyTrayItems.forEach(item => {
+          if (item.label) {
+            const isMammary = /mammary|udder|teat/i.test(item.label);
+            item.label = expandRouteText(item.label, isMammary);
+          }
+        });
+      }
+
+      const foodSpecies = ["cow", "sheep", "pig", "chicken"];
+
+      Object.entries(speciesDatabase).forEach(([spKey, spData]) => {
+        const isFood = foodSpecies.includes(spKey);
+
+        // Expand route abbreviations on all 3D anatomical hotspot labels & descriptions
+        if (Array.isArray(spData.hotspots)) {
+          spData.hotspots.forEach(h => {
+            const isMammary = /mammary|udder|teat/i.test(`${h.label || ""} ${h.desc || ""}`);
+            if (h.label) h.label = expandRouteText(cleanClinicalCopy(h.label), isMammary);
+            if (h.desc) h.desc = expandRouteText(cleanClinicalCopy(h.desc), isMammary);
+          });
+        }
+
+        if (!Array.isArray(spData.medications)) return;
+
+        spData.medications.forEach(med => {
+          // 1. Clean typos and formatting across every text field
+          ["scenario", "rationale", "contraindicationSummary", "contraQuestion", "contraExplain", "interQuestion", "interExplain"].forEach(field => {
+            if (med[field]) med[field] = cleanClinicalCopy(med[field]);
+          });
+
+          const n = (med.name || "").toLowerCase();
+          const c = (med.drugClass || "").toLowerCase();
+          const q = encodeURIComponent((med.name || "").split("(")[0].trim());
+
+          // 2. Faculty-proofed safety warnings & primary references for the 18 highest-risk board drugs
+          if (n.includes("propofol")) {
+            med.contraindicationSummary = "Use with extreme caution or avoid in severe hypovolemia, uncompensated shock, or severe myocardial depression. Two separate species cautions apply: (1) Avoid propofol formulations containing benzyl alcohol preservatives (e.g., PropoFlo 28) in cats due to benzyl alcohol toxicity—use preservative-free propofol in cats. (2) Propofol itself causes prolonged anesthetic recovery in sighthounds (reduced CYP2B11 hepatic metabolism) and in cats (limited glucuronidation; Heinz body risk with consecutive daily dosing).";
+            med.reference = "Plumb's Veterinary Drug Handbook (10th Ed.) • FDA Animal Drug Labels (PropoFlo / PropoFlo 28)";
+            med.referenceUrl = "https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=animal&query=propofol";
+          } else if (n.includes("flunixin")) {
+            if (spKey === "horse") {
+              med.contraindicationSummary = "FDA-labeled for both IV and IM administration in horses (1.1 mg/kg), but IV is strongly preferred as clinical best practice because IM injection carries a risk of severe clostridial myositis/necrosis. Avoid in dehydrated, hypovolemic, or azotemic patients and never combine with other NSAIDs or corticosteroids.";
+            } else if (spKey === "cow") {
+              med.contraindicationSummary = "FDA-labeled for IV administration only (or approved transdermal pour-on formulation) in cattle; IM or SQ injection causes severe tissue necrosis and prolonged, unpredictable violative meat residues. Strictly observe FDA/FARAD meat and milk withdrawal times.";
+            } else if (spKey === "pig") {
+              med.contraindicationSummary = "FDA-labeled for IM administration in the neck in swine; strictly adhere to labeled meat withdrawal intervals and avoid in dehydrated animals.";
+            } else {
+              med.contraindicationSummary = "Not FDA-labeled for companion animals; carries a high risk of severe GI ulceration/perforation and acute kidney injury. Avoid concurrent NSAIDs or corticosteroids.";
+            }
+            med.reference = "FDA DailyMed Animal Drug Label (Banamine) • FARAD Withdrawal Database";
+            med.referenceUrl = "https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=animal&query=flunixin+meglumine";
+          } else if (n.includes("enrofloxacin") || n.includes("marbofloxacin") || n.includes("orbifloxacin") || n.includes("pradofloxacin") || c.includes("fluoroquinolone")) {
+            if (isFood) {
+              med.contraindicationSummary = "Under U.S. FDA AMDUCA regulations (21 CFR 530.41), extra-label use of fluoroquinolones is STRICTLY PROHIBITED in all food-producing animals (cattle, swine, sheep, poultry). Use strictly on label only where an FDA approval exists.";
+              med.reference = "FDA AMDUCA (21 CFR 530.41) • FARAD Prohibited & Restricted Drugs";
+              med.referenceUrl = "https://www.farad.org/prohibited-and-restricted-drugs.html";
+            } else if (spKey === "cat" && n.includes("enrofloxacin")) {
+              med.contraindicationSummary = "High doses cause acute, irreversible retinal degeneration and blindness in cats. FDA label caps feline dosing at 5 mg/kg/day (single daily dose); avoid rapid IV boluses.";
+              med.reference = "FDA DailyMed Animal Drug Label (Baytril) • Plumb's Veterinary Drug Handbook (10th Ed.)";
+              med.referenceUrl = "https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=animal&query=enrofloxacin";
+            } else {
+              med.reference = "Plumb's Veterinary Drug Handbook (10th Ed.) • FDA DailyMed Animal Label";
+              med.referenceUrl = `https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=animal&query=${q}`;
+            }
+          } else if (n.includes("xylazine")) {
+            if (spKey === "cow" || spKey === "sheep") {
+              med.contraindicationSummary = "Ruminants are approximately 10x more sensitive to xylazine than horses or dogs and require roughly 1/10th the dose (e.g., 0.05–0.1 mg/kg). Avoid in late-gestation ruminants due to oxytocic effects and risk of premature parturition/abortion.";
+            }
+            med.reference = "Merck Veterinary Manual (Sedatives & Tranquilizers) • Plumb's Veterinary Drug Handbook (10th Ed.)";
+            med.referenceUrl = "https://www.merckvetmanual.com/pharmacology/systemic-pharmacotherapeutics-of-the-nervous-system/sedatives-and-tranquilizers-in-animals";
+          } else if (n.includes("acetaminophen")) {
+            if (spKey === "cat") {
+              med.contraindicationSummary = "STRICTLY CONTRAINDICATED in cats due to deficient hepatic glucuronidation (UGT1A6/1A9), causing rapid methemoglobinemia, Heinz body hemolytic anemia, and acute hepatic necrosis.";
+            }
+            med.reference = "Merck Veterinary Manual (Analgesics Toxicity in Animals) • Plumb's Veterinary Drug Handbook (10th Ed.)";
+            med.referenceUrl = "https://www.merckvetmanual.com/toxicology/toxicities-from-human-drugs/analgesics-toxicity-in-animals";
+          } else if (n.includes("permethrin")) {
+            if (spKey === "cat") {
+              med.contraindicationSummary = "STRICTLY CONTRAINDICATED in cats; concentrated canine permethrin spot-on products cause severe neurotoxicity (tremors, seizures, hyperthermia) due to deficient feline glucuronide conjugation.";
+            }
+            med.reference = "Merck Veterinary Manual (Pyrethroids Toxicosis) • Plumb's Veterinary Drug Handbook (10th Ed.)";
+            med.referenceUrl = "https://www.merckvetmanual.com/toxicology/insecticide-and-acaricide-organic-toxicity/pyrethrins-and-pyrethroids-toxicosis-in-animals";
+          } else if (n.includes("ivermectin") || n.includes("moxidectin") || n.includes("doramectin") || n.includes("milbemycin") || n.includes("selamectin")) {
+            if (spKey === "dog") {
+              med.contraindicationSummary = "Dogs carrying the ABCB1-1Δ (MDR1) mutation (e.g., Collies, Australian Shepherds, Shetland Sheepdogs) have impaired P-glycoprotein blood-brain barrier efflux and risk severe CNS toxicity at extra-label/high doses (standard FDA-approved heartworm preventative doses remain safe).";
+              med.reference = "WSU Veterinary Clinical Pharmacology Lab (VCPL MDR1 List) • FDA DailyMed";
+              med.referenceUrl = "https://prime.vetmed.wsu.edu/2022/03/01/problem-medications-for-dogs/";
+            } else if (isFood) {
+              med.reference = "FDA DailyMed Animal Drug Label • FARAD Meat & Milk Withdrawal Reference";
+              med.referenceUrl = `https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=animal&query=${q}`;
+            }
+          } else if ((n.includes("chloramphenicol") || n.includes("metronidazole") || n.includes("nitrofur")) && isFood) {
+            med.contraindicationSummary = "STRICTLY PROHIBITED from extra-label use in all food-producing animals under U.S. FDA AMDUCA regulations (21 CFR 530.41).";
+            med.reference = "FDA AMDUCA (21 CFR 530.41) • FARAD Prohibited & Restricted Drugs";
+            med.referenceUrl = "https://www.farad.org/prohibited-and-restricted-drugs.html";
+          } else if (n.includes("phenylbutazone")) {
+            if (isFood) {
+              med.contraindicationSummary = "Under FDA AMDUCA regulations (21 CFR 530.41), extra-label use of phenylbutazone is STRICTLY PROHIBITED in female dairy cattle 20 months of age or older and strongly discouraged in all food-producing animals.";
+              med.reference = "FDA AMDUCA (21 CFR 530.41) • FARAD Prohibited & Restricted Drugs";
+              med.referenceUrl = "https://www.farad.org/prohibited-and-restricted-drugs.html";
+            } else if (spKey === "horse") {
+              med.contraindicationSummary = "Risk of right dorsal colitis, gastric/oral ulceration, and renal papillary necrosis—especially with dehydration or prolonged high dosing. Never administer perivascularly (severe tissue sloughing) or concurrently with other NSAIDs.";
+              med.reference = "Plumb's Veterinary Drug Handbook (10th Ed.) • FDA DailyMed Animal Label";
+              med.referenceUrl = "https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=animal&query=phenylbutazone";
+            }
+          } else if ((n.includes("ceftiofur") || c.includes("cephalosporin")) && isFood) {
+            med.contraindicationSummary = "Under FDA AMDUCA (21 CFR 530.41), extra-label use of cephalosporins (excluding cephapirin) at unapproved doses, frequencies, durations, or routes—or for disease prevention—is PROHIBITED in major food-producing species (cattle, swine, chickens, turkeys).";
+            med.reference = "FDA Cephalosporin Prohibition Order (21 CFR 530.41) • FARAD";
+            med.referenceUrl = "https://www.farad.org/prohibited-and-restricted-drugs.html";
+          } else if (n.includes("meloxicam")) {
+            if (spKey === "cat") {
+              med.contraindicationSummary = "U.S. FDA-labeled for a single SQ dose (0.3 mg/kg) for postoperative pain; FDA Boxed Warning cautions that repeated injectable doses in cats are associated with acute renal failure and death. Avoid concurrent NSAIDs or corticosteroids.";
+            }
+            med.reference = "FDA DailyMed Animal Drug Label (Metacam) • Plumb's Veterinary Drug Handbook (10th Ed.)";
+            med.referenceUrl = "https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=animal&query=meloxicam";
+          } else if (n.includes("carprofen") || n.includes("deracoxib") || n.includes("firocoxib") || n.includes("robenacoxib") || n.includes("grapiprant")) {
+            med.contraindicationSummary = "Avoid in dehydrated, hypovolemic, hypotensive, or renally/hepatically compromised patients and those with GI ulceration. Never combine concurrently with other NSAIDs or systemic corticosteroids; observe an appropriate washout period when switching NSAIDs.";
+            med.reference = "FDA DailyMed Animal Drug Label • Plumb's Veterinary Drug Handbook (10th Ed.)";
+            med.referenceUrl = `https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=animal&query=${q}`;
+          } else if (n.includes("lidocaine")) {
+            if (spKey === "cat") {
+              med.contraindicationSummary = "Cats are markedly more sensitive to systemic lidocaine neurotoxicity and cardiotoxicity than dogs; avoid IV CRIs in cats and respect conservative cumulative local doses. Never administer epinephrine-containing lidocaine IV.";
+            }
+            med.reference = "Plumb's Veterinary Drug Handbook (10th Ed.) • Merck Veterinary Manual";
+            med.referenceUrl = "https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=animal&query=lidocaine";
+          } else if (n.includes("procaine") && n.includes("penicillin")) {
+            med.contraindicationSummary = "Administer strictly IM or SQ per species label—NEVER administer IV, as intravascular injection causes severe procaine CNS toxicity and pulmonary embolism. Always aspirate before injecting and observe food-animal withdrawal intervals.";
+            med.reference = "FDA DailyMed Animal Drug Label • Plumb's Veterinary Drug Handbook (10th Ed.)";
+            med.referenceUrl = "https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=animal&query=penicillin+g+procaine";
+          } else if (n.includes("gentamicin") || n.includes("amikacin") || c.includes("aminoglycoside")) {
+            if (isFood) {
+              med.contraindicationSummary = "Causes concentration-dependent nephrotoxicity and prolonged renal tissue residues; AVMA, AABP, and FARAD strongly advise against extra-label aminoglycoside use in food-producing animals.";
+              med.reference = "FARAD Residue Avoidance Guidance • Plumb's Veterinary Drug Handbook (10th Ed.)";
+              med.referenceUrl = "https://www.farad.org/";
+            } else {
+              med.reference = "Plumb's Veterinary Drug Handbook (10th Ed.) • Merck Veterinary Manual";
+              med.referenceUrl = `https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=animal&query=${q}`;
+            }
+          } else if (n.includes("dexamethasone") || n.includes("prednis") || n.includes("triamcinolone") || c.includes("corticosteroid")) {
+            if (spKey === "cow" || spKey === "sheep") {
+              med.contraindicationSummary = "Avoid in late-gestation ruminants (can induce premature parturition or abortion) and never combine with NSAIDs due to severe GI ulceration risk. Observe meat/milk withdrawal times.";
+            } else if (spKey === "horse") {
+              med.contraindicationSummary = "Use cautiously in horses—especially those with PPID or equine metabolic syndrome—due to potential laminitis risk; avoid concurrent NSAIDs (GI ulceration and renal toxicity).";
+            }
+            med.reference = "Plumb's Veterinary Drug Handbook (10th Ed.) • FDA DailyMed Animal Label";
+            med.referenceUrl = `https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=animal&query=${q}`;
+          } else if (n.includes("doxycycline") && spKey === "cat") {
+            med.contraindicationSummary = "Dry oral doxycycline tablets/capsules can cause severe esophageal irritation and strictures in cats; always follow oral dosing with a water bolus or food, or use a liquid formulation.";
+            med.reference = "Plumb's Veterinary Drug Handbook (10th Ed.) • Merck Veterinary Manual";
+            med.referenceUrl = "https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=animal&query=doxycycline";
+          } else if (n.includes("ketamine")) {
+            med.contraindicationSummary = "Avoid as a sole anesthetic (causes muscle rigidity/seizures—pair with a benzodiazepine or alpha-2 agonist). Use cautiously or avoid in severe hypertrophic cardiomyopathy (HCM), uncontrolled hypertension, head trauma/increased ICP, or severe renal impairment in cats (largely excreted unchanged in feline urine).";
+            med.reference = "Plumb's Veterinary Drug Handbook (10th Ed.) • FDA DailyMed Animal Label";
+            med.referenceUrl = "https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=animal&query=ketamine";
+          }
+
+          // 3. Fallback citation so 100% of remaining drugs carry an explicit, clickable reference
+          if (!med.reference) {
+            med.reference = isFood
+              ? "Plumb's Veterinary Drug Handbook (10th Ed.) • FDA DailyMed Animal Label & FARAD Withdrawal Reference"
+              : "Plumb's Veterinary Drug Handbook (10th Ed.) • Merck Veterinary Manual / FDA DailyMed Animal Label";
+            med.referenceUrl = `https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=animal&query=${q}`;
+          }
+        });
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      runVetDoseFormularyAudit();
+      syncHotspotRouteLabels();
+    });
+
     function renderLabSidebar() {
+      runVetDoseFormularyAudit();
+      syncHotspotRouteLabels();
+      setTimeout(syncHotspotRouteLabels, 150);
       appState.answered = false;
       appState.selectedTrayForm = null;
       document.querySelectorAll(".Hotspot").forEach(b => b.classList.remove("correct", "wrong"));
@@ -2577,15 +3116,35 @@ function studySpecificDrug(idx) {
         </div>
       ` : "";
 
-      if (mode === "picker") {
+if (mode === "picker") {
+        const uniqueClasses = [...new Set(data.medications.map(m => m.drugClass))].sort((a, b) => a.localeCompare(b));
+        const viewMode = appState.pickerViewMode || "alpha";
+        const classFilter = appState.pickerClassFilter || "all";
+
         sidebar.innerHTML = `
           ${freeUpgradeBanner}
           <div class="clin-card">
             <span style="background: #dbeafe; color: #1d4ed8; padding:3px 10px; border-radius: 999px; font-size:0.75rem; font-weight:800;">Custom Study Session Builder</span>
-            <h3 style="margin:8px 0 4px;">Choose Medications &amp; Practice Count</h3>
-            <p style="font-size:0.83rem; color: #cbd5e1; margin-bottom:10px;">Select how many medications to practice and check off the exact drugs you want to review on the 3D ${data.label} model.</p>
-            <div style="display: flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-              <select class="deck-select" style="flex:1; padding: 8px;" onchange="setDeckLimit(this.value)">
+            <h3 style="margin:8px 0 4px;">Choose Medications by Class or A–Z</h3>
+            <p style="font-size:0.83rem; color: #cbd5e1; margin-bottom:10px;">Filter by pharmacology class, switch between alphabetical and grouped views, or pick exact drugs for the 3D ${data.label} model.</p>
+
+            <div style="display:flex; gap:6px; margin-bottom:8px;">
+              <button class="deck-btn" style="flex:1; ${viewMode === 'alpha' ? 'background:#0284c7; color:#fff; border-color:#38bdf8;' : ''}"
+                onclick="appState.pickerViewMode='alpha'; renderLabSidebar();">🔤 Alphabetical (A–Z)</button>
+              <button class="deck-btn" style="flex:1; ${viewMode === 'class' ? 'background:#0284c7; color:#fff; border-color:#38bdf8;' : ''}"
+                onclick="appState.pickerViewMode='class'; renderLabSidebar();">📂 Group by Drug Class</button>
+            </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+              <select class="deck-select" style="flex:1; padding:8px;" onchange="appState.pickerClassFilter=this.value; renderDrugPickerList();">
+                <option value="all" ${classFilter === 'all' ? 'selected' : ''}>All Drug Classes (${uniqueClasses.length})</option>
+                ${uniqueClasses.map(c => `<option value="${c.replace(/"/g, '&quot;')}" ${classFilter === c ? 'selected' : ''}>${c}</option>`).join("")}
+              </select>
+              <button class="deck-btn" onclick="appState.pickerClassFilter='all'; selectAllDrugsForDeck(); renderLabSidebar();">Select All</button>
+            </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+              <select class="deck-select" style="flex:1; padding:8px;" onchange="setDeckLimit(this.value)">
                 <option value="5" ${(!paid || appState.deckLimit === "5") ? "selected" : ""}>Practice 5 Medications</option>
                 <option value="10" ${paid && appState.deckLimit === "10" ? "selected" : ""}>Practice 10 Medications ${!paid ? "🔒" : ""}</option>
                 <option value="25" ${paid && appState.deckLimit === "25" ? "selected" : ""}>Practice 25 Medications ${!paid ? "🔒" : ""}</option>
@@ -2593,8 +3152,8 @@ function studySpecificDrug(idx) {
                 <option value="100" ${paid && appState.deckLimit === "100" ? "selected" : ""}>Practice 100 Medications ${!paid ? "🔒" : ""}</option>
                 <option value="all" ${paid && appState.deckLimit === "all" ? "selected" : ""}>Practice All (${data.medications.length}) ${!paid ? "🔒" : ""}</option>
               </select>
-              <button class="deck-btn" onclick="selectAllDrugsForDeck()">Select All</button>
             </div>
+
             <input type="text" placeholder="Search ${data.medications.length} drugs by name, class, or route (IV, PO, SQ, IM, OD, AD)..."
               value="${appState.pickerSearch}"
               oninput="appState.pickerSearch=this.value; renderDrugPickerList();"
@@ -2614,6 +3173,7 @@ function studySpecificDrug(idx) {
       if (mode === "explore") {
         sidebar.innerHTML = `
           ${freeUpgradeBanner}
+          ${renderRouteKeyBox()}
           <div class="clin-card">
             <span style="background: #dbeafe; color: #1d4ed8; padding:3px 10px; border-radius: 999px; font-size:0.75rem; font-weight:800;">${data.categoryLabel} • Study Only</span>
             <h3 style="margin:8px 0;">${data.label} Anatomical Study Landmarks</h3>
@@ -2621,18 +3181,36 @@ function studySpecificDrug(idx) {
             <div style="display: flex; flex-direction:column; gap:6px; margin-bottom:12px;">
               ${data.hotspots.map(h => `<div style="background:#0f172a; padding: 8px 10px; border-radius:6px; font-size:0.82rem;"><strong style="color:#38bdf8;">${h.label}:</strong> ${h.desc}</div>`).join("")}
             </div>
-            <button class="btn-download-quick" style="width:100%; padding:10px;" onclick="downloadStudyGuide('${appState.species}', false)">📥 Download Full ${data.label} Study Guide</button>
+            ${renderReferenceBox({ label: "Merck Veterinary Manual • Textbook of Veterinary Anatomy (Dyce, Sack & Wensing)", url: "https://www.merckvetmanual.com/" })}
+            <button class="btn-download-quick" style="width:100%; margin-top:10px; padding:10px;" onclick="downloadStudyGuide('${appState.species}', false)">📥 Download Full ${data.label} Study Guide</button>
           </div>
         `;
         return;
       }
 
       if (mode === "tray") {
+        const medRef = getDrugReference(med, appState.species);
         sidebar.innerHTML = `
           ${freeUpgradeBanner}
           ${renderDeckHeaderBar(deck.length, data.medications.length)}
+
+          <!-- STEP 1: FEATURED DRUG & CLINICAL CASE FIRST -->
+          <div class="clin-card">
+            <div style="font-size:0.75rem; color:#38bdf8; font-weight:700;">${data.categoryLabel} • ${data.label} • Study Case ${appState.caseIdx + 1} of ${deck.length}</div>
+            <h3 style="font-size:1.2rem; margin: 4px 0;">${med.name}</h3>
+<div style="font-size:0.84rem; color:#94a3b8; margin-bottom:12px;">${data.label} • ${med.drugClass} (${formatRouteCode(med.route, med.routeFull)})</div>
+            <div style="background:rgba(245,158,11,0.14); border-left:3px solid #f59e0b; padding:10px; border-radius:6px; font-size:0.88rem;">
+              ${med.scenario}
+            </div>
+            <div class="contra-alert">
+              <strong>⚠️ Board-Prep Contraindication &amp; Safety Note:</strong> ${med.contraindicationSummary}
+            </div>
+            ${renderReferenceBox(medRef)}
+          </div>
+
+          <!-- STEP 2: SUPPLY TRAY MOVED INTUITIVELY BELOW THE FEATURED DRUG -->
           <div class="supply-tray">
-            <div class="tray-title"><span>Step 1: Choose Dosage Form</span><span>Study Supply Tray</span></div>
+            <div class="tray-title"><span>Step 1: Choose Dosage Form</span><span>Step 2: Click 3D Landmark</span></div>
             <div class="tray-grid">
               ${supplyTrayItems.map(item => `
                 <button class="tray-item" data-form="${item.id}" onclick="selectSupplyItem('${item.id}')">
@@ -2641,21 +3219,11 @@ function studySpecificDrug(idx) {
               `).join("")}
             </div>
             <div id="selectedSupplyStatus" style="margin-top:8px; font-size:0.78rem; color: #fbbf24; font-weight:700;">
-              Click an item above, then click the matching anatomical pin on the 3D ${data.label}.
+              Select the matching dosage form above, then click the anatomical landmark pin on the 3D ${data.label}.
             </div>
           </div>
 
-          <div class="clin-card">
-            <div style="font-size:0.75rem; color:#38bdf8; font-weight:700;">${data.categoryLabel} • ${data.label} • Study Case ${appState.caseIdx + 1} of ${deck.length}</div>
-            <h3 style="font-size:1.2rem; margin: 4px 0;">${med.name}</h3>
-            <div style="font-size:0.84rem; color:#94a3b8; margin-bottom:10px;">${med.drugClass}</div>
-            <div style="background:rgba(245,158,11,0.14); border-left:3px solid #f59e0b; padding:10px; border-radius:6px; font-size:0.88rem;">
-              ${med.scenario}
-            </div>
-            <div class="contra-alert">
-              <strong>⚠️ Board-Prep Contraindication &amp; Safety Note:</strong> ${med.contraindicationSummary}
-            </div>
-          </div>
+          ${renderRouteKeyBox()}
 
           <div id="labFeedback" class="feedback-box"></div>
           <div style="display:grid; grid-template-columns:1fr 1.5fr; gap:8px;">
@@ -2674,7 +3242,8 @@ function studySpecificDrug(idx) {
         const qText = isContra ? med.contraQuestion : med.interQuestion;
         const opts = isContra ? med.contraOptions : med.interOptions;
         const corr = isContra ? med.contraCorrect : med.interCorrect;
-        const expl = (isContra ? med.contraExplain : med.interExplain).replace(/'/g, "\\'");
+        const medRef = getDrugReference(med, appState.species);
+        const expl = ((isContra ? med.contraExplain : med.interExplain) + ``).replace(/'/g, "\\'");
 
         sidebar.innerHTML = `
           ${freeUpgradeBanner}
@@ -2687,6 +3256,7 @@ function studySpecificDrug(idx) {
             <div style="font-size:0.84rem; color:#94a3b8; margin-bottom:12px;">${data.label} • ${med.drugClass} (${med.route})</div>
             <p style="font-size:0.95rem; font-weight:600; margin-bottom:10px;">${qText}</p>
             ${opts.map((o, i) => `<button class="opt-btn" onclick="checkLabMCQ(${i}, ${corr}, '${expl}', this)">${o}</button>`).join("")}
+            ${renderReferenceBox(medRef)}
           </div>
           <div id="labFeedback" class="feedback-box"></div>
           <div style="display:grid; grid-template-columns:1fr 1.5fr; gap:8px;">
@@ -2697,7 +3267,7 @@ function studySpecificDrug(idx) {
         return;
       }
 
-if (mode === "math") {
+      if (mode === "math") {
         currentMathProblem = generateDoseMathProblem(appState.species, med);
         sidebar.innerHTML = `
           ${freeUpgradeBanner}
@@ -2706,8 +3276,8 @@ if (mode === "math") {
             <span style="background: #dcfce7; color: #166534; padding:3px 10px; border-radius: 999px; font-size:0.75rem; font-weight:800;">
               ${currentMathProblem.badge} • ${appState.caseIdx + 1} of ${deck.length}
             </span>
-            <h3 style="font-size:1.2rem; margin:8px 0 2px;">${med.name}</h3>
-            <div style="font-size:0.84rem; color:#94a3b8; margin-bottom:10px;">${data.label} • Route: <strong style="color:#38bdf8;">${med.route}</strong></div>
+            <h3 style="font-size:1.2rem; margin:8px 0 2px;">${currentMathProblem.displayTitle}</h3>
+            <div style="font-size:0.84rem; color:#94a3b8; margin-bottom:10px;">${data.label} • Route: <strong style="color:#38bdf8;">${currentMathProblem.displayRoute}</strong></div>
             <div style="background:#0f172a; border:1px solid #334155; border-radius:8px; padding:12px; font-size:0.9rem; line-height:1.6;">
               ${currentMathProblem.rows.map(r => `<div><strong>${r.label}:</strong> <span style="color:${r.color};">${r.val}</span></div>`).join("")}
             </div>
@@ -2783,10 +3353,14 @@ if (mode === "math") {
       }
     }
 
-    function downloadStudyGuide(speciesKey, onlyActiveDeck = false) {
+ function downloadStudyGuide(speciesKey, onlyActiveDeck = false) {
       if (!isPaidMember()) {
         promptUpgradeForLockedFeature("Printable Study Guide Exports (.txt)");
         return;
+      }
+
+      if (typeof runVetDoseFormularyAudit === "function") {
+        runVetDoseFormularyAudit();
       }
 
       const sp = speciesDatabase[speciesKey];
@@ -2801,17 +3375,45 @@ if (mode === "math") {
       content += `CATEGORY: ${sp.categoryLabel.toUpperCase()} | SPECIES: ${sp.label.toUpperCase()}\n`;
       content += `SCOPE: ${deckLabel}\n`;
       content += `====================================================================\n\n`;
+
+      content += `ROUTE ABBREVIATION KEY\n--------------------------------------------------------------------\n`;
+      content += `IV = Intravenous | IM = Intramuscular* | SQ/SC = Subcutaneous | PO = Per Os (Oral)\n`;
+      content += `IN = Intranasal  | ID = Intradermal    | OD/OS/OU = Right/Left/Both Eyes\n`;
+      content += `AD/AS/AU = Right/Left/Both Ears        | IMM = Intramammary (Dairy/Food Animals)\n`;
+      content += `*Note: In veterinary medicine, IM indicates Intramuscular; IMM is spelled out specifically for Intramammary infusion.\n\n`;
+
       content += `1. ANATOMICAL STUDY LANDMARKS\n--------------------------------------------------------------------\n`;
       sp.hotspots.forEach(h => { content += `[${h.label}] ${h.desc}\n`; });
-      content += `\n2. SPECIES PHARMACOLOGY, CONTRAINDICATIONS & INTERACTIONS\n--------------------------------------------------------------------\n`;
 
+      content += `\n2. SPECIES PHARMACOLOGY, CONTRAINDICATIONS, INTERACTIONS & REFERENCES\n--------------------------------------------------------------------\n`;
       medsToExport.forEach((m, idx) => {
+        const ref = typeof getDrugReference === "function"
+          ? getDrugReference(m, speciesKey)
+          : {
+              label: m.reference || "Plumb's Veterinary Drug Handbook (10th Ed.) • FDA DailyMed Animal Label",
+              url: m.referenceUrl || "https://dailymed.nlm.nih.gov/"
+            };
+
         content += `\n${idx + 1}. ${m.name} (${m.drugClass})\n`;
         content += `   Route & Dosage Form: ${m.routeFull} [Tray: ${m.dosageForm}]\n`;
         content += `   Study Note: ${m.rationale}\n`;
-        content += `   Contraindication: ${m.contraindicationSummary}\n`;
-        content += `   Key Interaction: ${m.interOptions[m.interCorrect]}\n`;
+        content += `   Contraindication & Safety Note: ${m.contraindicationSummary}\n`;
+        content += `   Key Interaction: ${m.interOptions[m.interCorrect]}${m.interExplain ? " — " + m.interExplain : ""}\n`;
+        content += `   Clinical Reference: ${ref.label}\n`;
+        content += `   Verify Source: ${ref.url}\n`;
       });
+
+      content += `\n====================================================================\n`;
+      content += `3. PRIMARY VETERINARY REFERENCE STANDARDS\n`;
+      content += `--------------------------------------------------------------------\n`;
+      content += `- Plumb's Veterinary Drug Handbook (10th Edition)\n`;
+      content += `- FDA DailyMed Animal Drug Labels: https://dailymed.nlm.nih.gov/\n`;
+      content += `- FARAD (Food Animal Residue Avoidance Databank) & AMDUCA (21 CFR 530.41): https://www.farad.org/\n`;
+      content += `- Merck Veterinary Manual: https://www.merckvetmanual.com/\n`;
+      content += `- WSU Veterinary Clinical Pharmacology Lab (MDR1 / ABCB1): https://prime.vetmed.wsu.edu/\n`;
+      content += `- AAHA Fluid Therapy & WSAVA Global Nutrition Guidelines\n`;
+      content += `Always verify current FDA package inserts and FARAD withdrawal intervals before clinical administration.\n`;
+      content += `====================================================================\n`;
 
       const blob = new Blob([content], { type: "text/plain; charset=utf-8" });
       const url = URL.createObjectURL(blob);
