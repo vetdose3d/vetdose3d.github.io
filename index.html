@@ -722,7 +722,7 @@
       padding-top: 6px;
       border-top: 1px dashed rgba(234, 179, 8, 0.45);
     }
-    .pro-row-label {
+   .pro-row-label {
       font-size: 0.7rem;
       font-weight: 900;
       letter-spacing: 0.5px;
@@ -734,6 +734,92 @@
       border-radius: 6px;
       white-space: nowrap;
     }
+    .be-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: linear-gradient(135deg, #1c1608, #0f172a);
+      border: 1.5px solid #eab308;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .be-timer-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.96rem;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(234, 179, 8, 0.16);
+      border: 1px solid #facc15;
+      color: #fef08a;
+    }
+    .be-timer-pill.warn { background: rgba(245, 158, 11, 0.25); border-color: #f59e0b; color: #fde68a; }
+    .be-timer-pill.danger { background: rgba(220, 38, 38, 0.28); border-color: #ef4444; color: #fecaca; }
+    .be-nav-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 8px;
+      max-height: 92px;
+      overflow-y: auto;
+      padding: 2px 0;
+    }
+    .be-nav-dot {
+      width: 28px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #cbd5e1;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+      position: relative;
+    }
+    .be-nav-dot.answered { background: #1d4ed8; border-color: #60a5fa; color: #ffffff; }
+    .be-nav-dot.current { outline: 2px solid #facc15; outline-offset: 1px; color: #ffffff; }
+    .be-nav-dot.flagged::after {
+      content: "";
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #f59e0b;
+      border: 1px solid #0f172a;
+    }
+    .be-opt-selected {
+      background: rgba(234, 179, 8, 0.2) !important;
+      border-color: #facc15 !important;
+      color: #fefce8 !important;
+    }
+    .be-domain-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .be-domain-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ca8a04, #facc15);
+    }
+    .be-review-item {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      font-size: 0.81rem;
+      line-height: 1.45;
+    }
+    .be-review-item.ok { border-left: 4px solid #22c55e; }
+    .be-review-item.err { border-left: 4px solid #ef4444; }
     .lab-tab {
       background: #1e293b;
       color: #e2e8f0;
@@ -1518,11 +1604,12 @@
           <button class="lab-tab" data-tab="guides" onclick="setLabMode('guides', this)">📥 Study Guides</button>
         </div>
 
-        <!-- Row 2: University Pro Gold Tier Tabs -->
+<!-- Row 2: University Pro Gold Tier Tabs -->
         <div class="lab-tabs-row pro-tabs-row">
           <span class="pro-row-label">★ University Pro</span>
           <button class="lab-tab pro-tab" data-tab="pro_tray" onclick="setLabMode('pro_tray', this)">★ Pro Study Tray &amp; Guide</button>
           <button class="lab-tab pro-tab" data-tab="math" onclick="setLabMode('math', this)">★ 🧮 Dose Math</button>
+          <button class="lab-tab pro-tab" data-tab="board_exam" onclick="setLabMode('board_exam', this)">★ ⏱️ Board Exam Simulator</button>
         </div>
       </div>
 
@@ -5561,7 +5648,22 @@ if (mode === "picker") {
             return;
           }
 
-     if (mode === "math") {
+  if (mode === "board_exam") {
+            if (!isUniversityProMember()) {
+              promptUpgradeForLockedFeature("University Pro Timed Board Exam Simulator & OSCE Transcript", true);
+              return;
+            }
+            activeLabTabOverride = "board_exam";
+            highlightLabTab("board_exam");
+            const instr = document.getElementById("viewerInstruction");
+            if (instr) {
+              instr.textContent = "University Pro Board Exam Simulator • Timed NAPLEX / NAVLE / VTNE Mock Exam & Official Score Transcript.";
+            }
+            renderBoardExamSimulator();
+            return;
+          }
+
+          if (mode === "math") {
             if (!isUniversityProMember()) {
               promptUpgradeForLockedFeature("University Pro 8-Mode NAVLE/VTNE Dose Math Lab", true);
               return;
@@ -5596,9 +5698,9 @@ if (mode === "picker") {
         };
       }
 
-      if (origRenderLabSidebar) {
+    if (origRenderLabSidebar) {
         window.renderLabSidebar = function() {
-          if ((activeLabTabOverride === "pro_tray" || activeLabTabOverride === "math") && !isUniversityProMember()) {
+          if ((activeLabTabOverride === "pro_tray" || activeLabTabOverride === "math" || activeLabTabOverride === "board_exam") && !isUniversityProMember()) {
             activeLabTabOverride = "tray";
             if (typeof appState !== "undefined") {
               appState.pro3dMode = false;
@@ -5606,6 +5708,11 @@ if (mode === "picker") {
             }
             highlightLabTab("tray");
             origRenderLabSidebar();
+            return;
+          }
+          if (activeLabTabOverride === "board_exam") {
+            highlightLabTab("board_exam");
+            renderBoardExamSimulator();
             return;
           }
           if (activeLabTabOverride === "compare") {
@@ -5629,6 +5736,727 @@ if (mode === "picker") {
         };
       }
     })();
+/* ============================================================================
+       UNIVERSITY PRO: TIMED BOARD EXAM SIMULATOR & OFFICIAL TRANSCRIPT ENGINE
+       ============================================================================ */
+    const BOARD_EXAM_MATH_BANK = [
+      {
+        speciesKey: "dog",
+        speciesLabel: "🐶 Canine (Dog)",
+        category: "Dosing Math",
+        prompt: "A 22 lb (10 kg) dog requires Maropitant (Cerenia) 1 mg/kg SQ once daily. The injectable vial concentration is 10 mg/mL. What volume should you draw up?",
+        options: ["1.0 mL", "0.1 mL", "2.2 mL", "10.0 mL"],
+        correct: 0,
+        explain: "10 kg × 1 mg/kg = 10 mg. Divide by 10 mg/mL = 1.0 mL SQ.",
+        ref: "FDA DailyMed Cerenia Label • Plumb's (10th Ed.)"
+      },
+      {
+        speciesKey: "dog",
+        speciesLabel: "🐶 Canine (Dog)",
+        category: "Dosing Math",
+        prompt: "A 55 lb (25 kg) dog is prescribed Cephalexin 20 mg/kg PO q12h for 14 days using 500 mg capsules. How many total capsules must be dispensed?",
+        options: ["28 capsules", "14 capsules", "56 capsules", "25 capsules"],
+        correct: 0,
+        explain: "25 kg × 20 mg/kg = 500 mg (1 capsule) per dose × 2 doses/day × 14 days = 28 capsules.",
+        ref: "Plumb's Veterinary Drug Handbook — Cephalexin"
+      },
+      {
+        speciesKey: "cat",
+        speciesLabel: "🐱 Feline (Cat)",
+        category: "Dosing Math",
+        prompt: "A 4.4 kg cat requires Buprenorphine 0.02 mg/kg OTM (transmucosal). Stock concentration is 0.3 mg/mL. What volume is needed?",
+        options: ["0.29 mL", "0.09 mL", "1.47 mL", "2.93 mL"],
+        correct: 0,
+        explain: "4.4 kg × 0.02 mg/kg = 0.088 mg. Divide by 0.3 mg/mL = 0.293 mL (~0.29 mL).",
+        ref: "AAHA Pain Guidelines • Plumb's (10th Ed.)"
+      },
+      {
+        speciesKey: "cat",
+        speciesLabel: "🐱 Feline (Cat)",
+        category: "Dosing Math",
+        prompt: "A 5 kg cat is prescribed Prednisolone 1 mg/kg PO q24h for 10 days using 5 mg scored tablets. How many tablets should be dispensed?",
+        options: ["10 tablets", "5 tablets", "20 tablets", "2 tablets"],
+        correct: 0,
+        explain: "5 kg × 1 mg/kg = 5 mg (1 tablet) once daily × 10 days = 10 tablets (note: use Prednisolone, not Prednisone, in cats).",
+        ref: "Plumb's Veterinary Drug Handbook — Prednisolone"
+      },
+      {
+        speciesKey: "horse",
+        speciesLabel: "🐴 Equine (Horse)",
+        category: "Dosing Math",
+        prompt: "A 500 kg horse requires Flunixin Meglumine 1.1 mg/kg IV. Stock solution is 50 mg/mL. What is the correct IV volume?",
+        options: ["11.0 mL", "5.5 mL", "22.0 mL", "1.1 mL"],
+        correct: 0,
+        explain: "500 kg × 1.1 mg/kg = 550 mg. Divide by 50 mg/mL = 11.0 mL IV (avoid IM clostridial myositis risk).",
+        ref: "FDA DailyMed Banamine Label • Plumb's"
+      },
+      {
+        speciesKey: "cow",
+        speciesLabel: "🐄 Bovine (Cow)",
+        category: "Dosing Math",
+        prompt: "A 600 kg beef cow requires Xylazine 0.05 mg/kg IV for standing sedation using 20 mg/mL Xylazine. What volume is required?",
+        options: ["1.5 mL", "15.0 mL", "0.3 mL", "3.0 mL"],
+        correct: 0,
+        explain: "600 kg × 0.05 mg/kg = 30 mg. Divide by 20 mg/mL = 1.5 mL IV (ruminants are ~10x more sensitive to Xylazine than horses).",
+        ref: "Plumb's Veterinary Drug Handbook — Xylazine"
+      },
+      {
+        speciesKey: "cow",
+        speciesLabel: "🐄 Bovine (Cow)",
+        category: "Dosing Math",
+        prompt: "A 400 kg steer needs Oxytetracycline LA-200 (200 mg/mL) at 20 mg/kg SQ in the neck. Total volume is 40 mL, and BQA limits each injection site to 10 mL max. How many neck sites are required?",
+        options: ["4 separate neck sites (10 mL each)", "1 site in the rump (40 mL)", "2 sites (20 mL each)", "8 sites (5 mL each)"],
+        correct: 0,
+        explain: "400 kg × 20 mg/kg = 8,000 mg ÷ 200 mg/mL = 40 mL total. At 10 mL max per site (BQA guideline), split into 4 neck sites spaced ≥4 inches apart.",
+        ref: "Beef Quality Assurance (BQA) Manual"
+      },
+      {
+        speciesKey: "dog",
+        speciesLabel: "🐶 Canine (Dog)",
+        category: "Dosing Math",
+        prompt: "A 20 kg dog needs a Maintenance IV Fluid Rate of 60 mL/kg/day using a 15 gtt/mL macrodrip set. What is the hourly fluid rate (mL/hr)?",
+        options: ["50 mL/hr", "20 mL/hr", "120 mL/hr", "12.5 mL/hr"],
+        correct: 0,
+        explain: "20 kg × 60 mL/kg/day = 1,200 mL/day ÷ 24 hours = 50 mL/hr (at 15 gtt/mL, that equals 12.5 drops/min).",
+        ref: "AAHA Fluid Therapy Guidelines"
+      },
+      {
+        speciesKey: "dog",
+        speciesLabel: "🐶 Canine (Dog)",
+        category: "Dosing Math",
+        prompt: "A 15 kg dog requires a Lidocaine CRI at 50 mcg/kg/min. Stock Lidocaine is 2% (20 mg/mL). How many mL/hr of undiluted 2% Lidocaine delivers this rate?",
+        options: ["2.25 mL/hr", "0.75 mL/hr", "4.50 mL/hr", "22.5 mL/hr"],
+        correct: 0,
+        explain: "15 kg × 50 mcg/kg/min = 750 mcg/min = 0.75 mg/min × 60 min = 45 mg/hr. Divide by 20 mg/mL = 2.25 mL/hr.",
+        ref: "Plumb's Veterinary Drug Handbook — Lidocaine CRI"
+      },
+      {
+        speciesKey: "sheep",
+        speciesLabel: "🐑 Ovine (Sheep)",
+        category: "Dosing Math",
+        prompt: "A 70 kg ewe requires Ivermectin 0.8% oral drench (8 mg/mL) at 0.2 mg/kg PO. What volume should be administered?",
+        options: ["1.75 mL", "0.35 mL", "3.50 mL", "14.0 mL"],
+        correct: 0,
+        explain: "70 kg × 0.2 mg/kg = 14 mg. Divide by 8 mg/mL (0.8%) = 1.75 mL PO.",
+        ref: "FARAD / FDA DailyMed Sheep Drench Label"
+      },
+      {
+        speciesKey: "pig",
+        speciesLabel: "🐖 Porcine (Pig)",
+        category: "Dosing Math",
+        prompt: "A 100 kg market hog requires Ceftiofur (50 mg/mL) at 3 mg/kg IM in the neck behind the ear. What is the correct volume?",
+        options: ["6.0 mL", "3.0 mL", "12.0 mL", "0.6 mL"],
+        correct: 0,
+        explain: "100 kg × 3 mg/kg = 300 mg ÷ 50 mg/mL = 6.0 mL IM strictly in the neck behind the ear (PQA Plus).",
+        ref: "PQA Plus • Plumb's (10th Ed.)"
+      },
+      {
+        speciesKey: "chicken",
+        speciesLabel: "🐔 Avian (Chicken)",
+        category: "Dosing Math",
+        prompt: "A 2.0 kg laying hen (non-food pet) requires Meloxicam 1 mg/kg PO using 1.5 mg/mL oral suspension. What volume should be measured with a 1 mL syringe?",
+        options: ["1.33 mL", "0.67 mL", "3.00 mL", "0.13 mL"],
+        correct: 0,
+        explain: "2.0 kg × 1 mg/kg = 2.0 mg ÷ 1.5 mg/mL = 1.33 mL PO (verify egg withdrawal / FARAD if food-producing poultry).",
+        ref: "Plumb's • Exotic Animal Formulary"
+      }
+    ];
+
+    const boardExamState = {
+      phase: "setup", // "setup" | "running" | "results"
+      track: "Combined (NAPLEX / NAVLE / VTNE)",
+      speciesScope: "all",
+      questionCount: 10,
+      timeLimitSec: 720,
+      remainingSec: 720,
+      timerId: null,
+      startedAt: null,
+      finishedAt: null,
+      questions: [],
+      answers: {},
+      flagged: {},
+      currentIdx: 0,
+      reviewFilter: "all",
+      lastResult: null
+    };
+
+    function beShuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function beFormatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+    }
+
+    function stopBoardExamTimer() {
+      if (boardExamState.timerId) {
+        clearInterval(boardExamState.timerId);
+        boardExamState.timerId = null;
+      }
+    }
+
+    function startBoardExamTimer() {
+      stopBoardExamTimer();
+      boardExamState.timerId = setInterval(() => {
+        if (boardExamState.phase !== "running") {
+          stopBoardExamTimer();
+          return;
+        }
+        const timerEl = document.getElementById("beTimerDisplay");
+        // Auto-pause if student temporarily navigates to another tab
+        if (!timerEl) return;
+
+        boardExamState.remainingSec--;
+        timerEl.textContent = "⏱️ " + beFormatTime(boardExamState.remainingSec);
+        timerEl.className = "be-timer-pill" +
+          (boardExamState.remainingSec <= 45 ? " danger" : boardExamState.remainingSec <= 120 ? " warn" : "");
+
+        if (boardExamState.remainingSec <= 0) {
+          stopBoardExamTimer();
+          submitBoardExam(true);
+        }
+      }, 1000);
+    }
+
+    function buildBoardExamPool(speciesScope) {
+      const pool = [];
+      const allSpeciesKeys = (typeof speciesDatabase !== "undefined") ? Object.keys(speciesDatabase) : [];
+      const targetKeys = (speciesScope === "all") ? allSpeciesKeys : allSpeciesKeys.filter(k => k === speciesScope);
+
+      // 1. Cross-species compare & contrast items
+      if (typeof SPECIES_COMPARE_CONTRAST_BANK !== "undefined") {
+        SPECIES_COMPARE_CONTRAST_BANK.forEach(item => {
+          const scopeMatch = speciesScope === "all" ||
+            (speciesScope === "dog" && item.pairLabel.includes("Canine")) ||
+            (speciesScope === "cat" && item.pairLabel.includes("Feline")) ||
+            (speciesScope === "horse" && item.pairLabel.includes("Equine")) ||
+            (speciesScope === "cow" && item.pairLabel.includes("Bovine")) ||
+            (speciesScope === "sheep" && item.pairLabel.includes("Ovine")) ||
+            (speciesScope === "pig" && item.pairLabel.includes("Porcine")) ||
+            (speciesScope === "chicken" && item.pairLabel.includes("Avian"));
+          if (scopeMatch) {
+            pool.push({
+              category: "Species Traps",
+              speciesLabel: item.pairLabel,
+              prompt: "[" + item.drug + "] " + item.question,
+              options: item.options.slice(),
+              correct: item.correct,
+              explain: item.pearl,
+              ref: item.ref
+            });
+          }
+        });
+      }
+
+      // 2. Dosing Math items
+      BOARD_EXAM_MATH_BANK.forEach(item => {
+        if (speciesScope === "all" || item.speciesKey === speciesScope) {
+          pool.push({
+            category: "Dosing Math",
+            speciesLabel: item.speciesLabel,
+            prompt: item.prompt,
+            options: item.options.slice(),
+            correct: item.correct,
+            explain: item.explain,
+            ref: item.ref
+          });
+        }
+      });
+
+      // 3. Species Formulary (Contraindications, Interactions, Routes/Landmarks)
+      const standardRouteDistractors = [
+        "Intravenous (IV)",
+        "Intramuscular (IM)",
+        "Subcutaneous (SQ)",
+        "Oral (PO)",
+        "Ophthalmic (OD/OS)",
+        "Otic (AD/AS)",
+        "Intranasal (IN)"
+      ];
+
+      targetKeys.forEach(spKey => {
+        const sp = speciesDatabase[spKey];
+        if (!sp || !Array.isArray(sp.medications)) return;
+        const sampledMeds = beShuffleArray(sp.medications).slice(0, 18);
+
+        sampledMeds.forEach(m => {
+          if (m.contraQuestion && Array.isArray(m.contraOptions) && typeof m.contraCorrect === "number") {
+            pool.push({
+              category: "Contraindications",
+              speciesLabel: sp.label,
+              prompt: "[" + m.name + " • " + sp.label + "] " + m.contraQuestion,
+              options: m.contraOptions.slice(),
+              correct: m.contraCorrect,
+              explain: m.contraExplain || m.contraindicationSummary || "Verify species contraindication profile.",
+              ref: m.reference || "Plumb's Veterinary Drug Handbook (10th Ed.)"
+            });
+          }
+
+          if (m.interQuestion && Array.isArray(m.interOptions) && typeof m.interCorrect === "number") {
+            pool.push({
+              category: "Interactions",
+              speciesLabel: sp.label,
+              prompt: "[" + m.name + " • " + sp.label + "] " + m.interQuestion,
+              options: m.interOptions.slice(),
+              correct: m.interCorrect,
+              explain: m.interExplain || m.rationale || "Review pharmacological drug-drug interaction.",
+              ref: m.reference || "Plumb's Veterinary Drug Handbook (10th Ed.)"
+            });
+          }
+
+          if (m.routeFull && m.name) {
+            const correctLabel = m.routeFull;
+            const distractors = beShuffleArray(
+              standardRouteDistractors.filter(d => !correctLabel.toLowerCase().includes(d.split(" ")[0].toLowerCase()))
+            ).slice(0, 3);
+            const rawOpts = [correctLabel, ...distractors];
+            pool.push({
+              category: "Routes & Landmarks",
+              speciesLabel: sp.label,
+              prompt: "For " + sp.label + ", which anatomical administration route/landmark is expected for " + m.name + " (" + (m.drugClass || "Veterinary Agent") + ")?",
+              options: rawOpts,
+              correct: 0,
+              explain: m.rationale || ("Expected route: " + correctLabel),
+              ref: m.reference || "Plumb's Veterinary Drug Handbook (10th Ed.)"
+            });
+          }
+        });
+      });
+
+      // Randomize answer option positions for every question
+      return beShuffleArray(pool).map(q => {
+        const indexed = q.options.map((text, idx) => ({ text, isCorrect: idx === q.correct }));
+        const shuffledOpts = beShuffleArray(indexed);
+        return {
+          ...q,
+          options: shuffledOpts.map(o => o.text),
+          correct: shuffledOpts.findIndex(o => o.isCorrect)
+        };
+      });
+    }
+
+    function startBoardExam() {
+      if (!isUniversityProMember()) {
+        promptUpgradeForLockedFeature("University Pro Timed Board Exam Simulator", true);
+        return;
+      }
+      const trackEl = document.getElementById("beTrackSelect");
+      const scopeEl = document.getElementById("beScopeSelect");
+      const countEl = document.getElementById("beCountSelect");
+
+      boardExamState.track = trackEl ? trackEl.value : "Combined (NAPLEX / NAVLE / VTNE)";
+      boardExamState.speciesScope = scopeEl ? scopeEl.value : "all";
+      const requestedCount = countEl ? parseInt(countEl.value, 10) : 10;
+
+      const timeMap = { 10: 720, 25: 1800, 50: 3600 };
+      const pool = buildBoardExamPool(boardExamState.speciesScope);
+      const selected = pool.slice(0, Math.min(requestedCount, pool.length));
+
+      if (!selected.length) {
+        alert("Could not generate exam questions for that selection. Try selecting All 7 Species.");
+        return;
+      }
+
+      boardExamState.questionCount = selected.length;
+      boardExamState.timeLimitSec = timeMap[requestedCount] || Math.max(300, selected.length * 72);
+      boardExamState.remainingSec = boardExamState.timeLimitSec;
+      boardExamState.questions = selected;
+      boardExamState.answers = {};
+      boardExamState.flagged = {};
+      boardExamState.currentIdx = 0;
+      boardExamState.reviewFilter = "all";
+      boardExamState.startedAt = new Date();
+      boardExamState.finishedAt = null;
+      boardExamState.phase = "running";
+
+      renderBoardExamSimulator();
+      startBoardExamTimer();
+    }
+
+    function selectBoardExamAnswer(qIdx, optIdx) {
+      if (boardExamState.phase !== "running") return;
+      boardExamState.answers[qIdx] = optIdx;
+      renderBoardExamSimulator();
+    }
+
+    function toggleBoardExamFlag(qIdx) {
+      if (boardExamState.phase !== "running") return;
+      boardExamState.flagged[qIdx] = !boardExamState.flagged[qIdx];
+      renderBoardExamSimulator();
+    }
+
+    function jumpToBoardExamQuestion(idx) {
+      if (idx < 0 || idx >= boardExamState.questions.length) return;
+      boardExamState.currentIdx = idx;
+      renderBoardExamSimulator();
+    }
+
+    function submitBoardExam(autoSubmitted = false) {
+      if (boardExamState.phase !== "running") return;
+      const answeredCount = Object.keys(boardExamState.answers).length;
+      const total = boardExamState.questions.length;
+      if (!autoSubmitted && answeredCount < total) {
+        const proceed = confirm("You have answered " + answeredCount + " of " + total + " questions. Submit and grade your mock board exam now?");
+        if (!proceed) return;
+      }
+
+      stopBoardExamTimer();
+      boardExamState.finishedAt = new Date();
+      boardExamState.phase = "results";
+
+      let correct = 0;
+      const domains = {};
+      boardExamState.questions.forEach((q, idx) => {
+        const chosen = boardExamState.answers[idx];
+        const isRight = chosen === q.correct;
+        if (isRight) correct++;
+        if (!domains[q.category]) domains[q.category] = { correct: 0, total: 0 };
+        domains[q.category].total++;
+        if (isRight) domains[q.category].correct++;
+      });
+
+      const pct = Math.round((correct / total) * 100);
+      const elapsedSec = Math.max(1, boardExamState.timeLimitSec - boardExamState.remainingSec);
+
+      boardExamState.lastResult = {
+        track: boardExamState.track,
+        speciesScope: boardExamState.speciesScope,
+        correct,
+        total,
+        pct,
+        passed: pct >= 75,
+        elapsedSec,
+        autoSubmitted,
+        domains,
+        completedAtStr: boardExamState.finishedAt.toLocaleString()
+      };
+
+      if (typeof appState !== "undefined") {
+        appState.score = (appState.score || 0) + correct;
+        appState.total = (appState.total || 0) + total;
+        if (typeof updateLabScore === "function") updateLabScore();
+      }
+
+      renderBoardExamSimulator();
+    }
+
+    function setBoardExamReviewFilter(filter) {
+      boardExamState.reviewFilter = filter;
+      renderBoardExamSimulator();
+    }
+
+    function resetBoardExamToSetup() {
+      stopBoardExamTimer();
+      boardExamState.phase = "setup";
+      renderBoardExamSimulator();
+    }
+
+    function downloadBoardExamTranscript() {
+      const res = boardExamState.lastResult;
+      if (!res) return;
+
+      const studentName = (typeof userAccount !== "undefined" && userAccount && userAccount.name) ? userAccount.name : "University Pro Student";
+      const studentEmail = (typeof userAccount !== "undefined" && userAccount && userAccount.email) ? userAccount.email : "university-pro@vetdose3d.com";
+
+      let txt = "";
+      txt += "====================================================================\n";
+      txt += "VETDOSE 3D — UNIVERSITY PRO BOARD EXAM & OSCE PERFORMANCE TRANSCRIPT\n";
+      txt += "====================================================================\n";
+      txt += "Candidate Name:   " + studentName + "\n";
+      txt += "Account Email:    " + studentEmail + "\n";
+      txt += "Exam Track:       " + res.track + "\n";
+      txt += "Species Scope:    " + (res.speciesScope === "all" ? "All 7 Veterinary Species" : res.speciesScope.toUpperCase()) + "\n";
+      txt += "Completed On:     " + res.completedAtStr + "\n";
+      txt += "Time Used:        " + beFormatTime(res.elapsedSec) + " (Limit: " + beFormatTime(boardExamState.timeLimitSec) + ")\n";
+      txt += "--------------------------------------------------------------------\n";
+      txt += "FINAL SCORE:      " + res.correct + " / " + res.total + " (" + res.pct + "%)\n";
+      txt += "STATUS:           " + (res.passed ? "BOARD-READY PASS (>= 75%)" : "ADDITIONAL STUDY REVIEW RECOMMENDED (< 75%)") + "\n";
+      txt += "====================================================================\n\n";
+
+      txt += "1. DOMAIN PERFORMANCE BREAKDOWN\n";
+      txt += "--------------------------------------------------------------------\n";
+      Object.keys(res.domains).forEach(cat => {
+        const d = res.domains[cat];
+        const dpct = Math.round((d.correct / d.total) * 100);
+        txt += "- " + cat + ": " + d.correct + " / " + d.total + " (" + dpct + "%)\n";
+      });
+
+      txt += "\n2. COMPLETE QUESTION-BY-QUESTION REVIEW & RATIONALES\n";
+      txt += "--------------------------------------------------------------------\n";
+      boardExamState.questions.forEach((q, idx) => {
+        const chosen = boardExamState.answers[idx];
+        const isRight = chosen === q.correct;
+        const flagTag = boardExamState.flagged[idx] ? " [FLAGGED]" : "";
+        txt += "Q" + (idx + 1) + ". [" + q.category + " | " + q.speciesLabel + "] " + (isRight ? "PASS" : "MISSED") + flagTag + "\n";
+        txt += "   Prompt:          " + q.prompt + "\n";
+        txt += "   Your Answer:     " + (typeof chosen === "number" ? q.options[chosen] : "No Answer Selected") + "\n";
+        txt += "   Correct Answer:  " + q.options[q.correct] + "\n";
+        txt += "   Rationale:       " + q.explain + "\n";
+        txt += "   Reference:       " + q.ref + "\n\n";
+      });
+
+      txt += "====================================================================\n";
+      txt += "DISCLAIMER: ACADEMIC & BOARD-PREPARATION STUDY RECORD ONLY.\n";
+      txt += "VetDose 3D (vetdose3d.com) — Not for clinical diagnosis or prescribing.\n";
+      txt += "====================================================================\n";
+
+      const blob = new Blob([txt], { type: "text/plain; charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "VetDose3D_BoardExam_Transcript_" + res.pct + "pct.txt";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderBoardExamSimulator() {
+      const sidebar = document.getElementById("labSidebar");
+      if (!sidebar) return;
+
+      if (!isUniversityProMember()) {
+        sidebar.innerHTML = `
+          <div class="pro-guide-card">
+            <h3 style="color:#facc15; margin-bottom:6px;">★ University Pro Board Exam Simulator</h3>
+            <p style="font-size:0.84rem; color:#e2e8f0; margin-bottom:10px;">
+              Timed NAPLEX / NAVLE / VTNE mock exams and downloadable OSCE score transcripts require a University Pro institutional license.
+            </p>
+            <button class="btn-plan btn-plan-pro-gold" onclick="openInstitutionalContactModal('university_pro', 'Timed Board Exam Simulator')">Contact for University Pro →</button>
+          </div>
+        `;
+        return;
+      }
+
+      // PHASE 1: EXAM CONFIGURATION SETUP
+      if (boardExamState.phase === "setup") {
+        const lastBadge = boardExamState.lastResult
+          ? `<div style="margin-top:10px; padding:9px 11px; background:rgba(15,23,42,0.75); border:1px solid #475569; border-radius:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:0.79rem;">
+               <span>Last Exam: <strong style="color:${boardExamState.lastResult.passed ? "#4ade80" : "#fca5a5"};">${boardExamState.lastResult.correct}/${boardExamState.lastResult.total} (${boardExamState.lastResult.pct}%)</strong></span>
+               <button class="deck-btn" style="border-color:#eab308; color:#fde047;" onclick="downloadBoardExamTranscript()">📥 Download Last Transcript</button>
+             </div>`
+          : "";
+
+        sidebar.innerHTML = `
+          <div class="pro-guide-card">
+            <span style="background:linear-gradient(135deg,#ca8a04,#facc15); color:#0f172a; padding:2px 9px; border-radius:999px; font-size:0.7rem; font-weight:900;">
+              ★ UNIVERSITY PRO • TIMED MOCK EXAM
+            </span>
+            <h3 style="color:#ffffff; font-size:1.12rem; margin-top:8px;">Board Exam Simulator &amp; Transcript</h3>
+            <p style="font-size:0.82rem; color:#cbd5e1; margin-top:4px; line-height:1.45;">
+              Simulate real timed board conditions with multi-species routes, contraindications, drug interactions, cross-species traps, and dosing math—then export an official performance transcript.
+            </p>
+            ${lastBadge}
+          </div>
+
+          <div class="clin-card">
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div>
+                <label style="display:block; font-size:0.76rem; font-weight:800; color:#fde68a; margin-bottom:4px;">Exam Track</label>
+                <select id="beTrackSelect" class="deck-select" style="width:100%; padding:8px 10px; color:#f8fafc;">
+                  <option value="Combined (NAPLEX / NAVLE / VTNE)">Combined Board Prep (NAPLEX / NAVLE / VTNE)</option>
+                  <option value="NAVLE Veterinary Clinical Track">NAVLE — Veterinary Clinical Pharmacology</option>
+                  <option value="NAPLEX Veterinary Pharmacy Track">NAPLEX — Veterinary Pharmacy &amp; Therapeutics</option>
+                  <option value="VTNE Veterinary Technician Track">VTNE — Dosing, Routes &amp; Safety</option>
+                </select>
+              </div>
+
+              <div>
+                <label style="display:block; font-size:0.76rem; font-weight:800; color:#fde68a; margin-bottom:4px;">Species Scope</label>
+                <select id="beScopeSelect" class="deck-select" style="width:100%; padding:8px 10px; color:#f8fafc;">
+                  <option value="all">All 7 Species (Recommended Board Mix)</option>
+                  <option value="dog">🐶 Canine (Dog) Focus</option>
+                  <option value="cat">🐱 Feline (Cat) Focus</option>
+                  <option value="horse">🐴 Equine (Horse) Focus</option>
+                  <option value="cow">🐄 Bovine (Cow) Focus</option>
+                  <option value="sheep">🐑 Ovine (Sheep) Focus</option>
+                  <option value="pig">🐖 Porcine (Pig) Focus</option>
+                  <option value="chicken">🐔 Avian (Chicken) Focus</option>
+                </select>
+              </div>
+
+              <div>
+                <label style="display:block; font-size:0.76rem; font-weight:800; color:#fde68a; margin-bottom:4px;">Exam Length &amp; Countdown Timer</label>
+                <select id="beCountSelect" class="deck-select" style="width:100%; padding:8px 10px; color:#f8fafc;">
+                  <option value="10">10 Questions — 12:00 Sprint</option>
+                  <option value="25">25 Questions — 30:00 Standard Block</option>
+                  <option value="50">50 Questions — 60:00 Full Mock Exam</option>
+                </select>
+              </div>
+
+              <div style="background:#0f172a; border:1px solid #334155; border-radius:8px; padding:10px; font-size:0.77rem; color:#cbd5e1; line-height:1.5;">
+                <strong style="color:#38bdf8;">5 Tested Domains Included:</strong><br>
+                • 3D Routes &amp; Anatomical Landmarks<br>
+                • Species Contraindications &amp; Drug Interactions<br>
+                • Cross-Species Compare &amp; Contrast Traps<br>
+                • Veterinary Dosing Calculations (mg/kg, CRI, BQA)<br>
+                • Passing Benchmark: <strong>75%</strong> + Official <code>.txt</code> Transcript
+              </div>
+
+              <button class="btn-plan btn-plan-pro-gold" onclick="startBoardExam()">
+                ⏱️ Begin Timed Board Exam →
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // PHASE 2: ACTIVE TIMED EXAM
+      if (boardExamState.phase === "running") {
+        const q = boardExamState.questions[boardExamState.currentIdx];
+        const total = boardExamState.questions.length;
+        const answeredCount = Object.keys(boardExamState.answers).length;
+        const isFlagged = Boolean(boardExamState.flagged[boardExamState.currentIdx]);
+        const selectedOpt = boardExamState.answers[boardExamState.currentIdx];
+
+        const navDotsHtml = boardExamState.questions.map((_, i) => {
+          const cls = [
+            "be-nav-dot",
+            typeof boardExamState.answers[i] === "number" ? "answered" : "",
+            i === boardExamState.currentIdx ? "current" : "",
+            boardExamState.flagged[i] ? "flagged" : ""
+          ].filter(Boolean).join(" ");
+          return `<button class="${cls}" onclick="jumpToBoardExamQuestion(${i})">${i + 1}</button>`;
+        }).join("");
+
+        const optionsHtml = q.options.map((opt, idx) => {
+          const isSel = selectedOpt === idx;
+          const letter = String.fromCharCode(65 + idx);
+          return `<button class="opt-btn ${isSel ? "be-opt-selected" : ""}" onclick="selectBoardExamAnswer(${boardExamState.currentIdx}, ${idx})"><strong>${letter}.</strong> ${opt}</button>`;
+        }).join("");
+
+        sidebar.innerHTML = `
+          <div class="be-header-bar">
+            <div>
+              <div style="font-size:0.7rem; font-weight:900; color:#facc15; text-transform:uppercase;">${boardExamState.track}</div>
+              <div style="font-size:0.8rem; color:#cbd5e1;">Answered: <strong>${answeredCount}/${total}</strong> • Q <strong>${boardExamState.currentIdx + 1}</strong> of ${total}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span id="beTimerDisplay" class="be-timer-pill ${boardExamState.remainingSec <= 45 ? "danger" : boardExamState.remainingSec <= 120 ? "warn" : ""}">
+                ⏱️ ${beFormatTime(boardExamState.remainingSec)}
+              </span>
+              <button class="deck-btn" style="border-color:#22c55e; color:#86efac;" onclick="submitBoardExam(false)">Submit</button>
+            </div>
+            <div class="be-nav-grid" style="width:100%;">${navDotsHtml}</div>
+          </div>
+
+          <div class="clin-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <span style="background:rgba(234,179,8,0.16); color:#fde047; border:1px solid #eab308; padding:2px 8px; border-radius:6px; font-size:0.72rem; font-weight:800;">${q.category}</span>
+                <span style="background:#0f172a; color:#7dd3fc; border:1px solid #334155; padding:2px 8px; border-radius:6px; font-size:0.72rem; font-weight:700;">${q.speciesLabel}</span>
+              </div>
+              <button class="deck-btn" style="border-color:${isFlagged ? "#f59e0b" : "#475569"}; color:${isFlagged ? "#fde047" : "#cbd5e1"};" onclick="toggleBoardExamFlag(${boardExamState.currentIdx})">
+                ${isFlagged ? "🚩 Flagged" : "⚑ Flag"}
+              </button>
+            </div>
+
+            <div style="font-size:0.92rem; font-weight:700; color:#f8fafc; line-height:1.48; margin-bottom:6px;">
+              ${boardExamState.currentIdx + 1}. ${q.prompt}
+            </div>
+
+            <div>${optionsHtml}</div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:14px;">
+              <button class="deck-btn" ${boardExamState.currentIdx === 0 ? "disabled style='opacity:0.45;'" : ""} onclick="jumpToBoardExamQuestion(${boardExamState.currentIdx - 1})">← Prev</button>
+              ${boardExamState.currentIdx < total - 1
+                ? `<button class="btn-primary" style="background:#0284c7; padding:8px 14px; font-size:0.84rem;" onclick="jumpToBoardExamQuestion(${boardExamState.currentIdx + 1})">Next Question →</button>`
+                : `<button class="btn-plan btn-plan-pro-gold" style="width:auto; padding:8px 16px; font-size:0.84rem; margin-top:0;" onclick="submitBoardExam(false)">Grade &amp; Finish Exam ✓</button>`
+              }
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // PHASE 3: RESULTS, DOMAIN BREAKDOWN & TRANSCRIPT EXPORT
+      const res = boardExamState.lastResult;
+      const domainBarsHtml = Object.keys(res.domains).map(cat => {
+        const d = res.domains[cat];
+        const dpct = Math.round((d.correct / d.total) * 100);
+        return `
+          <div style="margin-top:8px;">
+            <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:#e2e8f0;">
+              <span><strong>${cat}</strong></span>
+              <span>${d.correct}/${d.total} (${dpct}%)</span>
+            </div>
+            <div class="be-domain-bar-bg"><div class="be-domain-bar-fill" style="width:${dpct}%;"></div></div>
+          </div>
+        `;
+      }).join("");
+
+      const reviewItems = boardExamState.questions
+        .map((q, idx) => ({ q, idx, chosen: boardExamState.answers[idx], isRight: boardExamState.answers[idx] === q.correct, flagged: Boolean(boardExamState.flagged[idx]) }))
+        .filter(item => {
+          if (boardExamState.reviewFilter === "missed") return !item.isRight;
+          if (boardExamState.reviewFilter === "flagged") return item.flagged;
+          return true;
+        });
+
+      const reviewHtml = reviewItems.length
+        ? reviewItems.map(item => `
+            <div class="be-review-item ${item.isRight ? "ok" : "err"}">
+              <div style="display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+                <strong style="color:${item.isRight ? "#4ade80" : "#fca5a5"};">
+                  ${item.isRight ? "✅" : "❌"} Q${item.idx + 1} • ${item.q.category}
+                </strong>
+                <span style="font-size:0.72rem; color:#94a3b8;">${item.q.speciesLabel}${item.flagged ? " • 🚩 Flagged" : ""}</span>
+              </div>
+              <div style="color:#f8fafc; font-weight:700; margin-bottom:4px;">${item.q.prompt}</div>
+              <div style="color:#cbd5e1;"><strong>Your Answer:</strong> ${typeof item.chosen === "number" ? item.q.options[item.chosen] : "Unanswered"}</div>
+              <div style="color:#86efac;"><strong>Correct Answer:</strong> ${item.q.options[item.q.correct]}</div>
+              <div style="color:#fde68a; margin-top:4px;"><strong>Rationale:</strong> ${item.q.explain}</div>
+              <div style="font-size:0.72rem; color:#94a3b8; margin-top:3px;">📚 ${item.q.ref}</div>
+            </div>
+          `).join("")
+        : `<div style="font-size:0.82rem; color:#94a3b8; margin-top:10px; text-align:center;">No questions match this review filter.</div>`;
+
+      sidebar.innerHTML = `
+        <div class="pro-guide-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="background:${res.passed ? "#16a34a" : "#dc2626"}; color:#ffffff; padding:3px 10px; border-radius:999px; font-size:0.72rem; font-weight:900;">
+              ${res.passed ? "🎓 BOARD-READY PASS" : "📘 STUDY REVIEW NEEDED"}
+            </span>
+            <span style="font-size:0.76rem; color:#fde68a;">Time: ${beFormatTime(res.elapsedSec)}</span>
+          </div>
+
+          <div style="display:flex; align-items:baseline; gap:10px; margin-top:8px;">
+            <div style="font-size:2rem; font-weight:900; color:#ffffff;">${res.pct}%</div>
+            <div style="font-size:0.86rem; color:#cbd5e1;"><strong>${res.correct}</strong> of <strong>${res.total}</strong> correct • ${res.track}</div>
+          </div>
+
+          <div style="margin-top:8px;">${domainBarsHtml}</div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;">
+            <button class="btn-plan btn-plan-pro-gold" style="width:auto; flex:1; padding:9px 12px; font-size:0.8rem; margin-top:0;" onclick="downloadBoardExamTranscript()">
+              📥 Download Official Transcript (.txt)
+            </button>
+            <button class="deck-btn" style="border-color:#eab308; color:#fde047;" onclick="resetBoardExamToSetup()">
+              🔄 New Mock Exam
+            </button>
+          </div>
+        </div>
+
+        <div class="clin-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h4 style="font-size:0.92rem; color:#ffffff;">Question-by-Question Review</h4>
+            <div style="display:flex; gap:5px;">
+              <button class="scc-filter-pill ${boardExamState.reviewFilter === "all" ? "active" : ""}" onclick="setBoardExamReviewFilter('all')">All (${res.total})</button>
+              <button class="scc-filter-pill ${boardExamState.reviewFilter === "missed" ? "active" : ""}" onclick="setBoardExamReviewFilter('missed')">Missed (${res.total - res.correct})</button>
+              <button class="scc-filter-pill ${boardExamState.reviewFilter === "flagged" ? "active" : ""}" onclick="setBoardExamReviewFilter('flagged')">Flagged</button>
+            </div>
+          </div>
+          ${reviewHtml}
+        </div>
+      `;
+    }
 
     // Initialize UI
     renderAuthHeader();
