@@ -22,7 +22,7 @@
       --text-main: #0f172a;
       --text-muted: #475569;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
     html { scroll-behavior: smooth; }
     body { background: var(--bg-cream); color: var(--text-main); line-height: 1.5; }
 
@@ -930,9 +930,11 @@
                 <li>⭐ Direct institutional onboarding &amp; invoice/PO billing (no Stripe required)</li>
               </ul>
             </div>
-            <button class="btn-plan" style="background:linear-gradient(135deg,#ca8a04,#facc15); color:#0f172a; font-weight:900; border:none; box-shadow:0 6px 18px rgba(234,179,8,0.35);" onclick="openUniversityInquiry('university_pro')">Contact for University Pro</button>
+<button class="btn-plan" style="background:linear-gradient(135deg,#ca8a04,#facc15); color:#0f172a; font-weight:900; border:none; box-shadow:0 6px 18px rgba(234,179,8,0.35);" onclick="openUniversityInquiry('university_pro')">Contact for University Pro</button>
           </div>
         </div>
+      </div>
+    </div>
 
     <!-- ==================== CONTACT TAB / SECTION ==================== -->
     <div id="contactSection" class="container">
@@ -1425,8 +1427,9 @@ function promptUpgradeForLockedFeature(featureDescription, requirePro = false) {
         openCheckoutModal(plan.id, plan.title, plan.priceLabel);
       }
 
-      document.getElementById("checkoutPlanSubtitle").textContent =
+document.getElementById("checkoutPlanSubtitle").textContent =
         `Unlock ${featureDescription} plus all 7 species (1,470+ medications) and downloadable study guides.`;
+    }
 
     /* ============================================================================
        EDUCATIONAL DISCLAIMER GATE & CONTACT HELPERS
