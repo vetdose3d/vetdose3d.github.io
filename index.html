@@ -3091,6 +3091,291 @@ function formatRouteCode(routeCode, contextText = "") {
       syncHotspotRouteLabels();
     });
 
+// ================= 7C. INTERACTIVE VISUAL EQUIPMENT WORKBENCH (PICK UP / PREP / PUT BACK) =================
+    function getEquipmentVisualMeta(formId, labelText = "") {
+      const key = `${formId || ""} ${labelText || ""}`.toLowerCase();
+
+      // Oral Tablet & Capsule on Counting Tray
+      if (/\bpo\b|oral|tablet|pill|capsule|bolus/.test(key)) {
+        return {
+          title: "Oral Medication (Scored Tablet & Capsule)",
+          badge: "PO — Oral Administration",
+          hint: "Inspect tablet/capsule form. If this case requires parenteral injection instead, put it back on the tray.",
+          hasPlunger: false,
+          svg: `
+            <svg viewBox="0 0 260 110" width="100%" height="96" aria-label="Oral tablet and capsule on pharmacy tray">
+              <defs>
+                <linearGradient id="trayGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#1e3a8a"/><stop offset="100%" stop-color="#0f172a"/>
+                </linearGradient>
+                <linearGradient id="tabGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#cbd5e1"/>
+                </linearGradient>
+                <linearGradient id="capRed" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ef4444"/><stop offset="100%" stop-color="#991b1b"/>
+                </linearGradient>
+              </defs>
+              <!-- Pharmacy counting tray -->
+              <rect x="14" y="14" width="232" height="82" rx="14" fill="url(#trayGrad)" stroke="#38bdf8" stroke-width="1.5"/>
+              <rect x="24" y="22" width="170" height="66" rx="8" fill="rgba(15,23,42,0.55)" stroke="#334155"/>
+              <!-- Counting chute -->
+              <rect x="202" y="22" width="34" height="66" rx="6" fill="#1e293b" stroke="#475569"/>
+              <text x="219" y="59" text-anchor="middle" fill="#64748b" font-size="8" font-weight="700">PO</text>
+              <!-- Realistic Scored Round Tablet -->
+              <ellipse cx="78" cy="58" rx="22" ry="18" fill="#64748b" opacity="0.35"/>
+              <circle cx="76" cy="54" r="19" fill="url(#tabGrad)" stroke="#94a3b8" stroke-width="1.5"/>
+              <line x1="60" y1="54" x2="92" y2="54" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+              <text x="76" y="48" text-anchor="middle" fill="#475569" font-size="6.5" font-weight="800">VET</text>
+              <!-- Realistic Two-Tone Gelatin Capsule -->
+              <g transform="translate(142,54) rotate(-18)">
+                <rect x="-26" y="-11" width="52" height="22" rx="11" fill="url(#tabGrad)" stroke="#94a3b8" stroke-width="1.2"/>
+                <path d="M0,-11 L15,-11 A11,11 0 0,1 15,11 L0,11 Z" fill="url(#capRed)"/>
+                <line x1="-18" y1="-5" x2="18" y2="-5" stroke="#ffffff" stroke-width="2" opacity="0.45" stroke-linecap="round"/>
+              </g>
+            </svg>
+          `
+        };
+      }
+
+      // Ophthalmic Dropper (OD / OS / OU)
+      if (/\b(od|os|ou)\b|eye|ophth/.test(key)) {
+        return {
+          title: "Sterile Ophthalmic Dropper Bottle",
+          badge: "Ophthalmic — Eye Administration",
+          hint: "Hold sterile tip 1–2 cm above the conjunctival sac without touching the cornea.",
+          hasPlunger: false,
+          svg: `
+            <svg viewBox="0 0 260 110" width="100%" height="96" aria-label="Ophthalmic eye dropper bottle">
+              <rect x="52" y="28" width="96" height="54" rx="14" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+              <rect x="68" y="36" width="56" height="38" rx="4" fill="#0284c7"/>
+              <text x="96" y="53" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800">STERILE</text>
+              <text x="96" y="64" text-anchor="middle" fill="#bae6fd" font-size="7.5" font-weight="700">OPHTHALMIC</text>
+              <rect x="148" y="42" width="18" height="26" rx="3" fill="#cbd5e1" stroke="#64748b"/>
+              <polygon points="166,46 196,53 196,57 166,64" fill="#f8fafc" stroke="#94a3b8"/>
+              <path d="M214,55 C224,55 228,63 220,68 C212,73 206,65 214,55 Z" fill="#38bdf8"/>
+            </svg>
+          `
+        };
+      }
+
+      // Otic Applicator (AD / AS / AU)
+      if (/\b(ad|as|au)\b|ear|otic/.test(key)) {
+        return {
+          title: "Otic Ear-Canal Dropper Applicator",
+          badge: "Otic — Ear Canal Administration",
+          hint: "Gently lift the pinna to straighten the vertical ear canal before instilling drops.",
+          hasPlunger: false,
+          svg: `
+            <svg viewBox="0 0 260 110" width="100%" height="96" aria-label="Otic ear dropper bottle">
+              <rect x="46" y="30" width="94" height="50" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+              <rect x="60" y="38" width="60" height="34" rx="4" fill="#b45309"/>
+              <text x="90" y="54" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800">OTIC</text>
+              <text x="90" y="65" text-anchor="middle" fill="#fde68a" font-size="7" font-weight="700">EAR DROPS</text>
+              <polygon points="140,42 198,51 198,59 140,68" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+              <circle cx="212" cy="55" r="5" fill="#fbbf24"/>
+            </svg>
+          `
+        };
+      }
+
+      // Intranasal Applicator (IN)
+      if (/\bin\b|nasal|intranasal/.test(key)) {
+        return {
+          title: "Needleless Intranasal (IN) Applicator",
+          badge: "IN — Intranasal Mucosal Tip",
+          hint: "Verify NO needle is attached—strictly for intranasal mucosal administration (never inject).",
+          hasPlunger: false,
+          svg: `
+            <svg viewBox="0 0 260 110" width="100%" height="96" aria-label="Needleless intranasal syringe">
+              <rect x="30" y="48" width="46" height="14" rx="3" fill="#94a3b8"/>
+              <rect x="22" y="36" width="10" height="38" rx="3" fill="#cbd5e1"/>
+              <rect x="76" y="38" width="92" height="34" rx="5" fill="rgba(226,232,240,0.9)" stroke="#38bdf8" stroke-width="1.5"/>
+              <rect x="86" y="42" width="48" height="26" fill="rgba(56,189,248,0.45)"/>
+              <polygon points="168,44 198,38 198,72 168,66" fill="#0284c7" stroke="#bae6fd" stroke-width="1.2"/>
+              <line x1="206" y1="55" x2="226" y2="42" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3"/>
+              <line x1="206" y1="55" x2="230" y2="55" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3"/>
+              <line x1="206" y1="55" x2="226" y2="68" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3"/>
+            </svg>
+          `
+        };
+      }
+
+      // Intramammary Infusion Tube (IMM)
+      if (/\bimm\b|mammary|udder|teat/.test(key)) {
+        return {
+          title: "Sterile Intramammary (IMM) Infusion Tube",
+          badge: "IMM — Intramammary Only (Not IM)",
+          hint: "Clean/disinfect teat end with alcohol and use partial-insertion technique.",
+          hasPlunger: false,
+          svg: `
+            <svg viewBox="0 0 260 110" width="100%" height="96" aria-label="Intramammary infusion tube">
+              <rect x="28" y="48" width="50" height="14" rx="3" fill="#cbd5e1"/>
+              <rect x="78" y="36" width="98" height="38" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
+              <text x="127" y="58" text-anchor="middle" fill="#166534" font-size="9" font-weight="800">IMM TUBE</text>
+              <rect x="176" y="47" width="48" height="16" rx="4" fill="#ffffff" stroke="#22c55e" stroke-width="1.5"/>
+              <line x1="206" y1="47" x2="206" y2="63" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2,2"/>
+            </svg>
+          `
+        };
+      }
+
+      // Topical / Transdermal Pipette
+      if (/\btop\b|topical|spot|pour|transdermal|dermal/.test(key)) {
+        return {
+          title: "Topical Spot-On / Transdermal Pipette",
+          badge: "Topical — Cutaneous Application",
+          hint: "Part hair coat down to intact skin; never inject or give orally.",
+          hasPlunger: false,
+          svg: `
+            <svg viewBox="0 0 260 110" width="100%" height="96" aria-label="Topical spot-on pipette">
+              <ellipse cx="92" cy="55" rx="46" ry="24" fill="#a78bfa" stroke="#ddd6fe" stroke-width="1.5"/>
+              <text x="92" y="58" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800">SPOT-ON</text>
+              <polygon points="136,47 204,52 204,58 136,63" fill="#c4b5fd" stroke="#ede9fe"/>
+              <path d="M220,55 C228,55 232,63 224,67 C216,71 212,63 220,55 Z" fill="#a78bfa"/>
+            </svg>
+          `
+        };
+      }
+
+      // Default: Realistic Calibrated Injectable Syringe (IV / IM / SQ)
+      let hubColor = "#38bdf8"; // IV Blue
+      let badgeText = "IV — Intravenous Syringe & Catheter";
+      let hintText = "Draw medication volume with the plunger below, verify zero air bubbles, then click the venous landmark.";
+      if (/\bim\b|intramuscular/.test(key)) {
+        hubColor = "#f59e0b"; // IM Amber/20G
+        badgeText = "IM — Intramuscular Needle & Syringe";
+        hintText = "Draw dose below. Aspirate after inserting into muscle belly to confirm no blood flashback.";
+      } else if (/\b(sq|sc)\b|subcutaneous/.test(key)) {
+        hubColor = "#22c55e"; // SQ Green/22G
+        badgeText = "SQ — Subcutaneous Needle & Syringe";
+        hintText = "Draw dose below. Tent loose skin before inserting needle into subcutaneous space.";
+      }
+
+      return {
+        title: "Calibrated 3 mL Injectable Syringe",
+        badge: badgeText,
+        hint: hintText,
+        hasPlunger: true,
+        hubColor,
+        svg: `
+          <svg viewBox="0 0 280 104" width="100%" height="90" aria-label="Calibrated veterinary syringe">
+            <!-- Plunger Thumb Rest & Rod (moves dynamically via updateSyringePlunger) -->
+            <g id="svgPlungerGroup" transform="translate(28, 0)">
+              <rect x="8" y="30" width="8" height="44" rx="3" fill="#94a3b8"/>
+              <rect x="16" y="46" width="86" height="12" rx="2" fill="#cbd5e1"/>
+              <rect x="98" y="36" width="10" height="32" rx="2" fill="#1e293b" stroke="#64748b"/>
+            </g>
+            <!-- Liquid Medication Fill -->
+            <rect id="svgFluidFill" x="136" y="37" width="52" height="30" fill="${hubColor}" opacity="0.45"/>
+            <!-- Syringe Barrel -->
+            <rect x="68" y="34" width="122" height="36" rx="4" fill="rgba(248,250,252,0.12)" stroke="#e2e8f0" stroke-width="1.8"/>
+            <rect x="64" y="24" width="6" height="56" rx="2" fill="#e2e8f0"/>
+            <!-- Graduation Tick Marks -->
+            <line x1="92" y1="34" x2="92" y2="44" stroke="#f8fafc" stroke-width="1.4"/>
+            <line x1="112" y1="34" x2="112" y2="42" stroke="#cbd5e1" stroke-width="1.1"/>
+            <line x1="132" y1="34" x2="132" y2="44" stroke="#f8fafc" stroke-width="1.4"/>
+            <line x1="152" y1="34" x2="152" y2="42" stroke="#cbd5e1" stroke-width="1.1"/>
+            <line x1="172" y1="34" x2="172" y2="44" stroke="#f8fafc" stroke-width="1.4"/>
+            <text x="92" y="64" text-anchor="middle" fill="#cbd5e1" font-size="8" font-weight="700">3</text>
+            <text x="132" y="64" text-anchor="middle" fill="#cbd5e1" font-size="8" font-weight="700">2</text>
+            <text x="172" y="64" text-anchor="middle" fill="#cbd5e1" font-size="8" font-weight="700">1 mL</text>
+            <!-- Luer Tip & Color-Coded Needle Hub -->
+            <rect x="190" y="45" width="10" height="14" rx="2" fill="#e2e8f0"/>
+            <polygon points="200,43 216,46 216,58 200,61" fill="${hubColor}" stroke="#ffffff" stroke-width="1"/>
+            <!-- Beveled Stainless Needle -->
+            <line x1="216" y1="52" x2="270" y2="52" stroke="#f8fafc" stroke-width="2.4"/>
+            <polygon points="266,50.5 274,52 266,53.5" fill="#ffffff"/>
+          </svg>
+        `
+      };
+    }
+
+    function updateSyringePlunger(valMl) {
+      const ml = parseFloat(valMl);
+      const lbl = document.getElementById("syringeDrawLabel");
+      if (lbl) lbl.textContent = `${ml.toFixed(1)} mL drawn`;
+      const ratio = Math.max(0, Math.min(1, ml / 3.0));
+      const shiftX = Math.round(78 - ratio * 66); // 0 mL -> 78px right; 3 mL -> 12px left
+      const fluidX = 108 + shiftX;
+      const fluidW = Math.max(0, 188 - fluidX);
+      const plunger = document.getElementById("svgPlungerGroup");
+      const fluid = document.getElementById("svgFluidFill");
+      if (plunger) plunger.setAttribute("transform", `translate(${shiftX}, 0)`);
+      if (fluid) {
+        fluid.setAttribute("x", fluidX);
+        fluid.setAttribute("width", fluidW);
+      }
+    }
+
+    function pickUpSupplyTool(formId) {
+      if (typeof selectSupplyItem === "function") {
+        selectSupplyItem(formId);
+      } else {
+        appState.selectedTrayForm = formId;
+      }
+
+      const itemObj = (typeof supplyTrayItems !== "undefined" && Array.isArray(supplyTrayItems))
+        ? supplyTrayItems.find(i => i.id === formId)
+        : null;
+      const meta = getEquipmentVisualMeta(formId, itemObj ? itemObj.label : formId);
+
+      const grid = document.getElementById("supplyTrayGrid");
+      const bench = document.getElementById("activeEquipmentBench");
+      const status = document.getElementById("selectedSupplyStatus");
+
+      if (grid) grid.style.display = "none";
+      if (bench) {
+        bench.style.display = "block";
+        bench.innerHTML = `
+          <div style="background:#0f172a; border:1.5px solid #38bdf8; border-radius:10px; padding:10px; margin-top:6px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+              <div>
+                <div style="font-size:0.7rem; font-weight:800; color:#38bdf8; text-transform:uppercase; letter-spacing:0.4px;">✋ In Hand • ${meta.badge}</div>
+                <div style="font-size:0.9rem; font-weight:800; color:#f8fafc;">${meta.title}</div>
+              </div>
+              <button type="button" onclick="putBackSupplyTool()"
+                style="background:#334155; color:#f8fafc; border:1px solid #64748b; border-radius:6px; padding:5px 10px; font-size:0.74rem; font-weight:800; cursor:pointer; white-space:nowrap;">
+                ↩ Put Back on Tray
+              </button>
+            </div>
+            <div style="background:rgba(30,41,59,0.7); border-radius:8px; padding:6px; text-align:center;">
+              ${meta.svg}
+            </div>
+            ${meta.hasPlunger ? `
+              <div style="margin-top:8px; display:flex; align-items:center; gap:8px;">
+                <span style="font-size:0.74rem; color:#cbd5e1; font-weight:700;">Draw Plunger:</span>
+                <input type="range" min="0.2" max="3.0" step="0.1" value="1.5" oninput="updateSyringePlunger(this.value)" style="flex:1; accent-color:#38bdf8; cursor:pointer;" />
+                <span id="syringeDrawLabel" style="font-size:0.75rem; font-weight:800; color:#38bdf8; min-width:74px; text-align:right;">1.5 mL drawn</span>
+              </div>
+            ` : ""}
+            <div style="margin-top:7px; font-size:0.75rem; color:#fde68a; line-height:1.4;">
+              💡 ${meta.hint}
+            </div>
+          </div>
+        `;
+        if (meta.hasPlunger) updateSyringePlunger(1.5);
+      }
+      if (status) {
+        status.innerHTML = `✅ Holding <strong>${meta.title}</strong> — click the matching 3D anatomical pin on the patient (or click <strong>Put Back on Tray</strong> to swap tools).`;
+      }
+    }
+
+    function putBackSupplyTool() {
+      appState.selectedTrayForm = null;
+      document.querySelectorAll(".tray-item").forEach(btn => btn.classList.remove("active", "selected"));
+      const grid = document.getElementById("supplyTrayGrid");
+      const bench = document.getElementById("activeEquipmentBench");
+      const status = document.getElementById("selectedSupplyStatus");
+      if (bench) {
+        bench.style.display = "none";
+        bench.innerHTML = "";
+      }
+      if (grid) grid.style.display = "";
+      if (status) {
+        status.textContent = "Tool returned to tray. Pick up a tablet, syringe, or dropper above, then click the 3D landmark.";
+      }
+    }
+
     function renderLabSidebar() {
       runVetDoseFormularyAudit();
       syncHotspotRouteLabels();
@@ -3208,18 +3493,19 @@ if (mode === "picker") {
             ${renderReferenceBox(medRef)}
           </div>
 
-          <!-- STEP 2: SUPPLY TRAY MOVED INTUITIVELY BELOW THE FEATURED DRUG -->
+ <!-- STEP 2: INTERACTIVE SUPPLY TRAY & VISUAL EQUIPMENT WORKBENCH -->
           <div class="supply-tray">
-            <div class="tray-title"><span>Step 1: Choose Dosage Form</span><span>Step 2: Click 3D Landmark</span></div>
-            <div class="tray-grid">
+            <div class="tray-title"><span>Step 1: Pick Up Instrument</span><span>Step 2: Administer on 3D Model</span></div>
+            <div class="tray-grid" id="supplyTrayGrid">
               ${supplyTrayItems.map(item => `
-                <button class="tray-item" data-form="${item.id}" onclick="selectSupplyItem('${item.id}')">
+                <button class="tray-item" data-form="${item.id}" onclick="pickUpSupplyTool('${item.id}')">
                   <span class="tray-icon">${item.icon}</span>${item.label}
                 </button>
               `).join("")}
             </div>
+            <div id="activeEquipmentBench" style="display:none;"></div>
             <div id="selectedSupplyStatus" style="margin-top:8px; font-size:0.78rem; color: #fbbf24; font-weight:700;">
-              Select the matching dosage form above, then click the anatomical landmark pin on the 3D ${data.label}.
+              Pick up a tablet, syringe, or applicator above to inspect it in your hand—or put it back to swap tools before clicking the 3D ${data.label}.
             </div>
           </div>
 
