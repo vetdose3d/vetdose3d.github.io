@@ -707,7 +707,33 @@
       font-weight: 700;
       font-size: 0.88rem;
     }
-    .lab-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+ .lab-tabs {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .lab-tabs-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pro-tabs-row {
+      padding-top: 6px;
+      border-top: 1px dashed rgba(234, 179, 8, 0.45);
+    }
+    .pro-row-label {
+      font-size: 0.7rem;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #facc15;
+      background: rgba(234, 179, 8, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
     .lab-tab {
       background: #1e293b;
       color: #e2e8f0;
@@ -1482,14 +1508,22 @@
       </div>
 
 <div class="lab-tabs">
-        <button class="lab-tab active" data-tab="tray" onclick="setLabMode('tray', this)">💉 Study Tray &amp; 3D</button>
-        <button class="lab-tab pro-tab" data-tab="pro_tray" onclick="setLabMode('pro_tray', this)">★ Pro Study Tray &amp; Guide</button>
-        <button class="lab-tab" data-tab="picker" onclick="setLabMode('picker', this)">📋 Choose Medications &amp; Count</button>
-        <button class="lab-tab" data-tab="contra" onclick="setLabMode('contra', this)">⚠️ Contraindications</button>
-        <button class="lab-tab" data-tab="inter" onclick="setLabMode('inter', this)">🔄 Interactions</button>
-        <button class="lab-tab" data-tab="math" onclick="setLabMode('math', this)">🧮 Dose Math</button>
-        <button class="lab-tab" data-tab="compare" onclick="setLabMode('compare', this)">⚖️ Species Compare &amp; Contrast</button>
-        <button class="lab-tab" data-tab="guides" onclick="setLabMode('guides', this)">📥 Study Guides</button>
+        <!-- Row 1: Standard & University Membership Tabs -->
+        <div class="lab-tabs-row">
+          <button class="lab-tab active" data-tab="tray" onclick="setLabMode('tray', this)">💉 Study Tray &amp; 3D</button>
+          <button class="lab-tab" data-tab="picker" onclick="setLabMode('picker', this)">📋 Choose Medications &amp; Count</button>
+          <button class="lab-tab" data-tab="contra" onclick="setLabMode('contra', this)">⚠️ Contraindications</button>
+          <button class="lab-tab" data-tab="inter" onclick="setLabMode('inter', this)">🔄 Interactions</button>
+          <button class="lab-tab" data-tab="compare" onclick="setLabMode('compare', this)">⚖️ Species Compare &amp; Contrast</button>
+          <button class="lab-tab" data-tab="guides" onclick="setLabMode('guides', this)">📥 Study Guides</button>
+        </div>
+
+        <!-- Row 2: University Pro Gold Tier Tabs -->
+        <div class="lab-tabs-row pro-tabs-row">
+          <span class="pro-row-label">★ University Pro</span>
+          <button class="lab-tab pro-tab" data-tab="pro_tray" onclick="setLabMode('pro_tray', this)">★ Pro Study Tray &amp; Guide</button>
+          <button class="lab-tab pro-tab" data-tab="math" onclick="setLabMode('math', this)">★ 🧮 Dose Math</button>
+        </div>
       </div>
 
       <div style="display: flex; align-items: center; gap:10px;">
@@ -5527,6 +5561,21 @@ if (mode === "picker") {
             return;
           }
 
+     if (mode === "math") {
+            if (!isUniversityProMember()) {
+              promptUpgradeForLockedFeature("University Pro 8-Mode NAVLE/VTNE Dose Math Lab", true);
+              return;
+            }
+            activeLabTabOverride = "math";
+            origSetLabMode("math", btn);
+            highlightLabTab("math");
+            const instr = document.getElementById("viewerInstruction");
+            if (instr) {
+              instr.textContent = "University Pro Dose Math Lab • Practice 8-mode NAVLE, NAPLEX & VTNE veterinary dosing calculations.";
+            }
+            return;
+          }
+
           if (mode === "compare") {
             activeLabTabOverride = "compare";
             highlightLabTab("compare");
@@ -5549,6 +5598,16 @@ if (mode === "picker") {
 
       if (origRenderLabSidebar) {
         window.renderLabSidebar = function() {
+          if ((activeLabTabOverride === "pro_tray" || activeLabTabOverride === "math") && !isUniversityProMember()) {
+            activeLabTabOverride = "tray";
+            if (typeof appState !== "undefined") {
+              appState.pro3dMode = false;
+              appState.mode = "tray";
+            }
+            highlightLabTab("tray");
+            origRenderLabSidebar();
+            return;
+          }
           if (activeLabTabOverride === "compare") {
             highlightLabTab("compare");
             renderSpeciesCompareContrastQuiz();
@@ -5559,6 +5618,11 @@ if (mode === "picker") {
             origRenderLabSidebar();
             highlightLabTab("pro_tray");
             injectProStudyGuideCard();
+            return;
+          }
+          if (activeLabTabOverride === "math") {
+            origRenderLabSidebar();
+            highlightLabTab("math");
             return;
           }
           origRenderLabSidebar();
