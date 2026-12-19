@@ -999,65 +999,8 @@
       </div>
     </div>
 
-    <!-- Organized Species Categories & Subcategories Directory -->
-    <div class="container">
-      <h2 style="text-align:center; font-size:1.9rem; font-weight:800; color:var(--navy);">7 Study Species Organized by Veterinary Practice Category</h2>
-      <p style="text-align:center; color:var(--text-muted); max-width:740px; margin:6px auto 0;">
-        Free accounts include Canine (Dog) starter study access. Upgrade to any Student, Lifetime, or University plan to unlock all 7 species and 1,470+ interactive study scenarios.
-      </p>
-      <div class="cat-grid">
-        <div class="cat-card">
-          <h3>🐾 Companion Animals</h3>
-          <p style="font-size: 0.84rem; color:var(--text-muted);">Small animal therapeutics, ophthalmic/otic instillation &amp; hepatic metabolism traps.</p>
-          <button class="cat-sp-btn" onclick="openLab('tray', 'dog')">
-            <span>🐶 Canine (Dog)</span>
-            <span class="tier-tag-free">FREE STARTER</span>
-          </button>
-          <button class="cat-sp-btn" onclick="openLab('tray', 'cat')">
-            <span>🐱 Feline (Cat)</span>
-            <span class="tier-tag-pro">PRO • 210+</span>
-          </button>
-        </div>
-
-        <div class="cat-card">
-          <h3>🐴 Equine Medicine</h3>
-          <p style="font-size:0.84rem; color:var(--text-muted);">External jugular groove IV, cervical triangle IM &amp; hindgut antibiotic sensitivities.</p>
-          <button class="cat-sp-btn" onclick="openLab('tray', 'horse')">
-            <span>🐴 Equine (Horse)</span>
-            <span class="tier-tag-pro">PRO • 210+</span>
-          </button>
-        </div>
-
-        <div class="cat-card">
-          <h3>🐄 Food &amp; Production Animals</h3>
-          <p style="font-size: 0.84rem; color:var(--text-muted);">BQA/PQA neck triangle rules, intramammary infusions &amp; FARAD withdrawal rules.</p>
-          <button class="cat-sp-btn" onclick="openLab('tray', 'cow')">
-            <span>🐄 Bovine (Cow)</span>
-            <span class="tier-tag-pro">PRO • 210+</span>
-          </button>
-          <button class="cat-sp-btn" onclick="openLab('tray', 'sheep')">
-            <span>🐑 Ovine (Sheep)</span>
-            <span class="tier-tag-pro">PRO • 210+</span>
-          </button>
-          <button class="cat-sp-btn" onclick="openLab('tray', 'pig')">
-            <span>🐖 Porcine (Pig)</span>
-            <span class="tier-tag-pro">PRO • 210+</span>
-          </button>
-        </div>
-
-        <div class="cat-card">
-          <h3>🐔 Avian &amp; Poultry</h3>
-          <p style="font-size:0.84rem; color:var(--text-muted);">Pectoral IM injections (avoiding renal portal system), basilic wing vein IV &amp; crop dosing.</p>
-          <button class="cat-sp-btn" onclick="openLab('tray', 'chicken')">
-            <span>🐔 Avian (Chicken)</span>
-            <span class="tier-tag-pro">PRO • 210+</span>
-          </button>
-        </div>
-      </div>
-    </div>
-
 <!-- ==================== HOME SUMMARY: ABOUT VETDOSE 3D ==================== -->
-    <div id="aboutSummarySection" class="summary-section">
+    <div id="aboutSummarySection" class="summary-section" style="border-top:none;">
       <div class="container">
         <div style="text-align:center; max-width:780px; margin:0 auto;">
           <span style="background:#eff6ff; color:var(--blue-mid); border:1px solid #bfdbfe; padding:4px 12px; border-radius:999px; font-size:0.78rem; font-weight:800;">
@@ -1147,6 +1090,63 @@
             <button class="btn-hero-glass" style="width:100%;" onclick="switchView('memberships')">Explore Student &amp; University Memberships</button>
             <button class="btn-hero-glass" style="width:100%; border-color:rgba(250,204,21,0.55); color:#fde68a;" onclick="switchView('contact')">Contact Support or Request Institutional License</button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Organized Species Categories & Subcategories Directory -->
+    <div class="container">
+      <h2 style="text-align:center; font-size:1.9rem; font-weight:800; color:var(--navy);">7 Study Species Organized by Veterinary Practice Category</h2>
+      <p style="text-align:center; color:var(--text-muted); max-width:740px; margin:6px auto 0;">
+        Free accounts include Canine (Dog) starter study access. Upgrade to any Student, Lifetime, or University plan to unlock all 7 species and 1,470+ interactive study scenarios.
+      </p>
+      <div class="cat-grid">
+        <div class="cat-card">
+          <h3>🐾 Companion Animals</h3>
+          <p style="font-size: 0.84rem; color:var(--text-muted);">Small animal therapeutics, ophthalmic/otic instillation &amp; hepatic metabolism traps.</p>
+          <button class="cat-sp-btn" onclick="openLab('tray', 'dog')">
+            <span>🐶 Canine (Dog)</span>
+            <span class="tier-tag-free">FREE STARTER</span>
+          </button>
+          <button class="cat-sp-btn" onclick="openLab('tray', 'cat')">
+            <span>🐱 Feline (Cat)</span>
+            <span class="tier-tag-pro">PRO • 210+</span>
+          </button>
+        </div>
+
+        <div class="cat-card">
+          <h3>🐴 Equine Medicine</h3>
+          <p style="font-size:0.84rem; color:var(--text-muted);">External jugular groove IV, cervical triangle IM &amp; hindgut antibiotic sensitivities.</p>
+          <button class="cat-sp-btn" onclick="openLab('tray', 'horse')">
+            <span>🐴 Equine (Horse)</span>
+            <span class="tier-tag-pro">PRO • 210+</span>
+          </button>
+        </div>
+
+        <div class="cat-card">
+          <h3>🐄 Food &amp; Production Animals</h3>
+          <p style="font-size: 0.84rem; color:var(--text-muted);">BQA/PQA neck triangle rules, intramammary infusions &amp; FARAD withdrawal rules.</p>
+          <button class="cat-sp-btn" onclick="openLab('tray', 'cow')">
+            <span>🐄 Bovine (Cow)</span>
+            <span class="tier-tag-pro">PRO • 210+</span>
+          </button>
+          <button class="cat-sp-btn" onclick="openLab('tray', 'sheep')">
+            <span>🐑 Ovine (Sheep)</span>
+            <span class="tier-tag-pro">PRO • 210+</span>
+          </button>
+          <button class="cat-sp-btn" onclick="openLab('tray', 'pig')">
+            <span>🐖 Porcine (Pig)</span>
+            <span class="tier-tag-pro">PRO • 210+</span>
+          </button>
+        </div>
+
+        <div class="cat-card">
+          <h3>🐔 Avian &amp; Poultry</h3>
+          <p style="font-size:0.84rem; color:var(--text-muted);">Pectoral IM injections (avoiding renal portal system), basilic wing vein IV &amp; crop dosing.</p>
+          <button class="cat-sp-btn" onclick="openLab('tray', 'chicken')">
+            <span>🐔 Avian (Chicken)</span>
+            <span class="tier-tag-pro">PRO • 210+</span>
+          </button>
         </div>
       </div>
     </div>
