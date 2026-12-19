@@ -898,7 +898,7 @@
             <button class="btn-plan btn-plan-navy" onclick="selectMembershipPlan('lifetime', 'Lifetime All-Access', '$249.99 one-time')">Unlock Lifetime Access</button>
           </div>
 
-          <!-- 6. UNIVERSITY / SCHOOL INSTITUTIONAL LICENSE -->
+     <!-- 6. UNIVERSITY / SCHOOL INSTITUTIONAL LICENSE -->
           <div class="price-card university">
             <div>
               <div class="price-tier-name" style="color:#0369a1;">University &amp; School License</div>
@@ -907,15 +907,32 @@
               <ul class="price-features">
                 <li>✅ <strong>Entire School / Cohort Access</strong> (100 to 500+ student seats)</li>
                 <li>✅ Automatic <strong>@university.edu Google Workspace</strong> domain unlock</li>
+                <li>✅ Standard 3D Study Tray &amp; full 7-species formulary</li>
                 <li>✅ Faculty &amp; instructor presentation accounts included</li>
                 <li>✅ Custom curriculum drug decks &amp; invoice/PO billing supported</li>
               </ul>
             </div>
-            <button class="btn-plan btn-plan-navy" style="background:#0284c7;" onclick="openUniversityInquiry()">Request School License</button>
+            <button class="btn-plan btn-plan-navy" style="background:#0284c7;" onclick="openUniversityInquiry('university')">Request School License</button>
+          </div>
+
+          <!-- 7. UNIVERSITY PRO INSTITUTIONAL LICENSE (GOLD TIER — NO STRIPE) -->
+          <div class="price-card" style="background:linear-gradient(160deg,#1c1608 0%,#0f172a 58%,#291f07 100%); border:2px solid #eab308; box-shadow:0 16px 38px rgba(234,179,8,0.26); color:#fefce8; position:relative;">
+            <div class="popular-ribbon" style="background:linear-gradient(135deg,#ca8a04,#facc15); color:#0f172a; font-weight:900;">★ Institutional Gold Tier</div>
+            <div>
+              <div class="price-tier-name" style="color:#facc15;">University Pro License</div>
+              <div class="price-amount" style="color:#ffffff;">$2,999 <span style="color:#fde68a;">/ year &amp; up</span></div>
+              <div class="price-sub" style="color:#fde68a; font-weight:600;">Full Clinical Skills, OSCE Dosing &amp; Board-Prep Suite for Colleges</div>
+              <ul class="price-features" style="color:#f8fafc;">
+                <li>⭐ Everything in <strong>University &amp; School License</strong></li>
+                <li>⭐ <strong>8-Mode NAVLE / VTNE Dosing Calculations</strong> Lab</li>
+                <li>⭐ <strong>University Pro 3D Dosing Workbench</strong> (exact tablet counter, calibrated syringe plunger &amp; 3-point OSCE grading)</li>
+                <li>⭐ Upcoming Pro Suite: <strong>Timed Board Exam Simulator, Rx/Sig Lab, ER Crash-Cart &amp; OSCE Transcripts</strong></li>
+                <li>⭐ Direct institutional onboarding &amp; invoice/PO billing (no Stripe required)</li>
+              </ul>
+            </div>
+            <button class="btn-plan" style="background:linear-gradient(135deg,#ca8a04,#facc15); color:#0f172a; font-weight:900; border:none; box-shadow:0 6px 18px rgba(234,179,8,0.35);" onclick="openUniversityInquiry('university_pro')">Contact for University Pro</button>
           </div>
         </div>
-      </div>
-    </div>
 
     <!-- ==================== CONTACT TAB / SECTION ==================== -->
     <div id="contactSection" class="container">
@@ -958,9 +975,10 @@
           <input type="email" id="contactEmail" class="contact-input" placeholder="you@university.edu" required />
 
           <label style="font-size:0.84rem; font-weight:700; color:var(--navy);">Inquiry Topic</label>
-          <select id="contactTopic" class="contact-input">
+            <select id="contactTopic" class="contact-input">
             <option value="Student Membership / Stripe Billing">Student Membership / Stripe Billing</option>
             <option value="University / School Institutional License">University / School Institutional License</option>
+            <option value="University Pro Institutional License">★ University Pro Institutional License (Gold Tier)</option>
             <option value="Google Account Sign-In Support">Google Account Sign-In Support</option>
             <option value="Pharmacology Study Content Feedback">Pharmacology Study Content Feedback</option>
           </select>
@@ -1342,12 +1360,17 @@ function completeLogin(name, email, provider) {
     /* ============================================================================
        STRIPE MEMBERSHIP SELECTION & FEATURE GATING
        ============================================================================ */
-    function selectMembershipPlan(planId, title, priceLabel) {
+function selectMembershipPlan(planId, title, priceLabel) {
       if (planId === "free") {
         if (!userAccount) {
           saveUserAccount({ name: "Guest Student", email: "guest@vetdose3d.com", provider: "guest", plan: "free" });
         }
         openLab("tray", "dog");
+        return;
+      }
+
+      if (planId === "university" || planId === "university_pro") {
+        openInstitutionalContactModal(planId === "university_pro" ? "university_pro" : "university");
         return;
       }
 
@@ -1385,16 +1408,17 @@ function completeLogin(name, email, provider) {
       }
     }
 
-    function openUniversityInquiry() {
-      jumpToHomeSection("contactSection");
-      document.getElementById("contactTopic").value = "University / School Institutional License";
-      document.getElementById("contactMessage").focus();
+function openUniversityInquiry(tier = "university") {
+      openInstitutionalContactModal(tier);
     }
 
 function promptUpgradeForLockedFeature(featureDescription, requirePro = false) {
-      const plan = requirePro
-        ? { id: "university_pro", title: "University Pro Membership", priceLabel: "University Pro Tier" }
-        : { id: "90day", title: "90-Day Exam Sprint", priceLabel: "$49.99 (90 Days)" };
+      if (requirePro) {
+        openInstitutionalContactModal("university_pro", featureDescription);
+        return;
+      }
+
+      const plan = { id: "90day", title: "90-Day Exam Sprint", priceLabel: "$49.99 (90 Days)" };
 
       if (!userAccount || userAccount.provider === "guest") {
         pendingCheckoutPlan = plan;
@@ -1403,10 +1427,8 @@ function promptUpgradeForLockedFeature(featureDescription, requirePro = false) {
         openCheckoutModal(plan.id, plan.title, plan.priceLabel);
       }
 
-      document.getElementById("checkoutPlanSubtitle").textContent = requirePro
-        ? `Upgrade to University Pro to unlock ${featureDescription}, 8-Mode NAVLE/VTNE Dosing Calculations, the University Pro 3D Dosing Lab, and institutional board-prep tools.`
-        : `Unlock ${featureDescription} plus all 7 species (1,470+ medications) and downloadable study guides.`;
-    }
+      document.getElementById("checkoutPlanSubtitle").textContent =
+        `Unlock ${featureDescription} plus all 7 species (1,470+ medications) and downloadable study guides.`;
 
     /* ============================================================================
        EDUCATIONAL DISCLAIMER GATE & CONTACT HELPERS
@@ -4197,9 +4219,217 @@ if (mode === "picker") {
       }
     })();
 
+// ================= CONTACT VETDOSE 3D INSTITUTIONAL EMAIL POPUP =================
+    const VETDOSE_CONTACT_EMAIL = "vetdose3D@gmail.com";
+    const OWNER_PRO_EMAIL = "timothyhantz12@gmail.com";
+
+    function openInstitutionalContactModal(tier = "university_pro", featureContext = "") {
+      const modal = document.getElementById("institutionalContactModal");
+      if (!modal) return;
+
+      const isPro = tier === "university_pro";
+      const card = document.getElementById("instContactCard");
+      const badge = document.getElementById("instContactBadge");
+      const title = document.getElementById("instContactTitle");
+      const subtitle = document.getElementById("instContactSubtitle");
+      const tierSelect = document.getElementById("instContactTier");
+      const nameInput = document.getElementById("instContactName");
+      const emailInput = document.getElementById("instContactEmail");
+      const msgInput = document.getElementById("instContactMessage");
+      const submitBtn = document.getElementById("instContactSubmitBtn");
+      const statusBox = document.getElementById("instContactStatus");
+
+      if (statusBox) {
+        statusBox.style.display = "none";
+        statusBox.innerHTML = "";
+      }
+
+      if (card) {
+        card.style.borderColor = isPro ? "#eab308" : "#38bdf8";
+        card.style.boxShadow = isPro
+          ? "0 20px 55px rgba(234, 179, 8, 0.28)"
+          : "0 20px 55px rgba(56, 189, 248, 0.22)";
+      }
+      if (badge) {
+        badge.textContent = isPro ? "★ UNIVERSITY PRO INSTITUTIONAL INQUIRY" : "🏛️ UNIVERSITY / SCHOOL LICENSE INQUIRY";
+        badge.style.background = isPro ? "linear-gradient(135deg,#b45309,#eab308)" : "rgba(56,189,248,0.18)";
+        badge.style.color = isPro ? "#0f172a" : "#38bdf8";
+      }
+      if (title) {
+        title.textContent = isPro ? "Contact VetDose 3D — University Pro" : "Contact VetDose 3D — School License";
+      }
+      if (subtitle) {
+        subtitle.textContent = isPro
+          ? "University Pro is provisioned directly through VetDose 3D (no Stripe checkout). Write your email below to request institutional pricing, cohort onboarding, or a faculty demo."
+          : "Request a University / School institutional license directly from VetDose 3D (no Stripe checkout). Write your email below for campus domain whitelisting and pricing.";
+      }
+      if (submitBtn) {
+        submitBtn.style.background = isPro
+          ? "linear-gradient(135deg,#ca8a04,#facc15)"
+          : "linear-gradient(135deg,#0284c7,#38bdf8)";
+        submitBtn.style.color = isPro ? "#0f172a" : "#ffffff";
+      }
+      if (tierSelect) {
+        tierSelect.value = isPro ? "University Pro Institutional License" : "University / School License";
+      }
+      if (typeof userAccount !== "undefined" && userAccount && userAccount.provider !== "guest") {
+        if (nameInput && !nameInput.value) nameInput.value = userAccount.name || "";
+        if (emailInput && !emailInput.value) emailInput.value = userAccount.email || "";
+      }
+      if (msgInput) {
+        msgInput.value = featureContext
+          ? `Hello VetDose 3D Team,\n\nI would like to request University Pro institutional access (including ${featureContext}, 8-Mode NAVLE/VTNE Dosing Calculations, and the University Pro 3D Dosing Lab) for our program.\n\nPlease send details on institutional licensing and onboarding.`
+          : "";
+      }
+
+      modal.style.display = "flex";
+    }
+
+    function closeInstitutionalContactModal() {
+      const modal = document.getElementById("institutionalContactModal");
+      if (modal) modal.style.display = "none";
+    }
+
+    function buildInstitutionalEmailPayload() {
+      const tier = document.getElementById("instContactTier").value;
+      const name = document.getElementById("instContactName").value.trim();
+      const email = document.getElementById("instContactEmail").value.trim();
+      const school = document.getElementById("instContactSchool").value.trim();
+      const cohort = document.getElementById("instContactCohort").value.trim();
+      const message = document.getElementById("instContactMessage").value.trim();
+
+      const subject = `[VetDose 3D] ${tier}${school ? " — " + school : ""}`;
+      const body = [
+        `Selected Plan: ${tier}`,
+        `Name: ${name}`,
+        `Reply Email: ${email}`,
+        `University / School: ${school || "Not specified"}`,
+        `Estimated Students / Seats: ${cohort || "Not specified"}`,
+        ``,
+        `Message:`,
+        message
+      ].join("\n");
+
+      return { subject, body };
+    }
+
+    function sendInstitutionalEmail(e) {
+      e.preventDefault();
+      const { subject, body } = buildInstitutionalEmailPayload();
+      const mailtoUrl = `mailto:${VETDOSE_CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      window.location.href = mailtoUrl;
+
+      const statusBox = document.getElementById("instContactStatus");
+      if (statusBox) {
+        statusBox.style.display = "block";
+        statusBox.innerHTML = `
+          <div style="color:#fde68a; font-weight:800; margin-bottom:4px;">✉️ Your email draft to ${VETDOSE_CONTACT_EMAIL} is ready!</div>
+          <div style="font-size:0.78rem; color:#cbd5e1; line-height:1.45;">
+            If your email app did not open automatically, click below to copy your message and paste it into Gmail or Outlook.
+          </div>
+          <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" onclick="copyInstitutionalEmailDraft()" style="background:#334155; color:#f8fafc; border:1px solid #64748b; border-radius:6px; padding:6px 10px; font-size:0.76rem; font-weight:800; cursor:pointer;">📋 Copy Email &amp; Address</button>
+            <a href="${mailtoUrl}" style="background:#0f172a; color:#38bdf8; border:1px solid #38bdf8; border-radius:6px; padding:6px 10px; font-size:0.76rem; font-weight:800; text-decoration:none;">Open Mail App Again ↗</a>
+          </div>
+        `;
+      }
+    }
+
+    function copyInstitutionalEmailDraft() {
+      const { subject, body } = buildInstitutionalEmailPayload();
+      const fullText = `To: ${VETDOSE_CONTACT_EMAIL}\nSubject: ${subject}\n\n${body}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(fullText).then(() => {
+          alert("Copied email draft and address (" + VETDOSE_CONTACT_EMAIL + ") to clipboard!");
+        });
+      } else {
+        prompt("Copy your VetDose 3D email draft below:", fullText);
+      }
+    }
+
+// Ensure owner personal email automatically syncs to University Pro even if already signed in
+    if (typeof userAccount !== "undefined" && userAccount && userAccount.email && userAccount.email.toLowerCase() === OWNER_PRO_EMAIL.toLowerCase() && userAccount.plan !== "university_pro") {
+      userAccount.plan = "university_pro";
+      saveUserAccount(userAccount);
+    }
+
     // Initialize UI
     renderAuthHeader();
     initHeroShowcase();
   </script>
+
+  <!-- CONTACT VETDOSE 3D POPUP MODAL (UNIVERSITY & UNIVERSITY PRO) -->
+  <div id="institutionalContactModal" onclick="if (event.target === this) closeInstitutionalContactModal();"
+    style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(2,6,23,0.82); backdrop-filter:blur(6px); align-items:center; justify-content:center; padding:16px;">
+    <div id="instContactCard"
+      style="background:#0f172a; color:#f8fafc; border:2px solid #eab308; border-radius:16px; width:100%; max-width:520px; max-height:92vh; overflow-y:auto; padding:22px; position:relative;">
+      <button type="button" onclick="closeInstitutionalContactModal()" aria-label="Close contact popup"
+        style="position:absolute; top:14px; right:14px; background:#1e293b; color:#cbd5e1; border:1px solid #475569; border-radius:8px; width:32px; height:32px; font-size:1rem; font-weight:800; cursor:pointer;">✕</button>
+
+      <div id="instContactBadge"
+        style="display:inline-block; padding:4px 10px; border-radius:999px; font-size:0.7rem; font-weight:900; letter-spacing:0.5px; margin-bottom:8px;">
+        ★ UNIVERSITY PRO INSTITUTIONAL INQUIRY
+      </div>
+      <h3 id="instContactTitle" style="margin:0 0 6px; font-size:1.25rem; color:#ffffff;">Contact VetDose 3D — University Pro</h3>
+      <p id="instContactSubtitle" style="margin:0 0 14px; font-size:0.83rem; color:#cbd5e1; line-height:1.45;">
+        Write your email below to connect directly with VetDose 3D.
+      </p>
+
+      <form onsubmit="sendInstitutionalEmail(event)" style="display:flex; flex-direction:column; gap:10px;">
+        <div>
+          <label style="display:block; font-size:0.75rem; font-weight:800; color:#94a3b8; margin-bottom:4px;">License Option</label>
+          <select id="instContactTier"
+            style="width:100%; padding:9px 10px; border-radius:8px; background:#1e293b; color:#f8fafc; border:1px solid #475569; font-size:0.85rem; font-weight:700;">
+            <option value="University Pro Institutional License">★ University Pro Institutional License (Gold Tier)</option>
+            <option value="University / School License">🏛️ University / School Institutional License</option>
+          </select>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <label style="display:block; font-size:0.75rem; font-weight:800; color:#94a3b8; margin-bottom:4px;">Your Name *</label>
+            <input id="instContactName" type="text" required placeholder="Dr. Jane Smith"
+              style="width:100%; box-sizing:border-box; padding:9px 10px; border-radius:8px; background:#1e293b; color:#f8fafc; border:1px solid #475569; font-size:0.84rem;" />
+          </div>
+          <div>
+            <label style="display:block; font-size:0.75rem; font-weight:800; color:#94a3b8; margin-bottom:4px;">Your Email *</label>
+            <input id="instContactEmail" type="email" required placeholder="faculty@university.edu"
+              style="width:100%; box-sizing:border-box; padding:9px 10px; border-radius:8px; background:#1e293b; color:#f8fafc; border:1px solid #475569; font-size:0.84rem;" />
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <label style="display:block; font-size:0.75rem; font-weight:800; color:#94a3b8; margin-bottom:4px;">University / School Name *</label>
+            <input id="instContactSchool" type="text" required placeholder="College of Veterinary Medicine"
+              style="width:100%; box-sizing:border-box; padding:9px 10px; border-radius:8px; background:#1e293b; color:#f8fafc; border:1px solid #475569; font-size:0.84rem;" />
+          </div>
+          <div>
+            <label style="display:block; font-size:0.75rem; font-weight:800; color:#94a3b8; margin-bottom:4px;">Est. Students / Seats</label>
+            <input id="instContactCohort" type="text" placeholder="e.g., 120 students"
+              style="width:100%; box-sizing:border-box; padding:9px 10px; border-radius:8px; background:#1e293b; color:#f8fafc; border:1px solid #475569; font-size:0.84rem;" />
+          </div>
+        </div>
+
+        <div>
+          <label style="display:block; font-size:0.75rem; font-weight:800; color:#94a3b8; margin-bottom:4px;">Write Your Email to VetDose 3D *</label>
+          <textarea id="instContactMessage" rows="4" required placeholder="Tell us about your veterinary program, target start date, or questions about University Pro..."
+            style="width:100%; box-sizing:border-box; padding:9px 10px; border-radius:8px; background:#1e293b; color:#f8fafc; border:1px solid #475569; font-size:0.84rem; resize:vertical;"></textarea>
+        </div>
+
+<div style="font-size:0.75rem; color:#94a3b8;">
+          Direct Recipient: <strong style="color:#facc15;">vetdose3D@gmail.com</strong>
+        </div>
+
+        <button id="instContactSubmitBtn" type="submit"
+          style="width:100%; padding:11px; border:none; border-radius:9px; font-size:0.9rem; font-weight:900; cursor:pointer; background:linear-gradient(135deg,#ca8a04,#facc15); color:#0f172a;">
+          ✉️ Send Email to VetDose 3D
+        </button>
+      </form>
+
+      <div id="instContactStatus"
+        style="display:none; margin-top:12px; padding:10px; border-radius:8px; background:#1e293b; border:1px solid #475569;"></div>
+    </div>
+  </div>
 </body>
 </html>
