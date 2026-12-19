@@ -1216,12 +1216,21 @@
     let userAccount = JSON.parse(localStorage.getItem("vetdose3d_user") || "null");
     let pendingCheckoutPlan = null;
 
+function isUniversityProMember() {
+      return Boolean(userAccount && ["university_pro", "pro_monthly", "pro_yearly", "pro_lifetime"].includes(userAccount.plan));
+    }
+
     function isPaidMember() {
-      return userAccount && ["monthly", "90day", "yearly", "lifetime", "university"].includes(userAccount.plan);
+      return Boolean(
+        userAccount && (
+          ["monthly", "90day", "yearly", "lifetime", "university"].includes(userAccount.plan) ||
+          isUniversityProMember()
+        )
+      );
     }
 
     function saveUserAccount(userObj) {
-      if (userObj && userObj.email && userObj.email.toLowerCase() === "timothyhantz12@gmail.com") userObj.plan = "university";
+      if (userObj && userObj.email && userObj.email.toLowerCase() === "timothyhantz12@gmail.com") userObj.plan = "university_pro";
       userAccount = userObj;
       if (userObj) {
         localStorage.setItem("vetdose3d_user", JSON.stringify(userObj));
@@ -1236,16 +1245,29 @@
       if (!userAccount) {
         slot.innerHTML = `
           <button class="btn-google-nav" onclick="openAuthModal()">
-            <svg width="15" height="15" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+            <svg width="15" height="15" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
             Sign In / Create Account
           </button>
         `;
       } else {
-        const planLabels = { free: "Free", monthly: "Monthly", "90day": "90-Day Pro", yearly: "Yearly", lifetime: "Lifetime", university: "University" };
+        const planLabels = {
+          free: "Free",
+          monthly: "Monthly",
+          "90day": "90-Day",
+          yearly: "Yearly",
+          lifetime: "Lifetime",
+          university: "University",
+          university_pro: "University Pro",
+          pro_monthly: "University Pro",
+          pro_yearly: "University Pro",
+          pro_lifetime: "University Pro"
+        };
+        const isPro = isUniversityProMember();
+        const badgeStyle = isPro ? ' style="background:linear-gradient(135deg,#7e22ce,#a855f7); color:#ffffff;"' : "";
         slot.innerHTML = `
           <div class="user-pill">
             <span>👤 ${userAccount.name.split(" ")[0]}</span>
-            <span class="plan-badge">${planLabels[userAccount.plan] || "Free"}</span>
+            <span class="plan-badge"${badgeStyle}>${isPro ? "🎓 " : ""}${planLabels[userAccount.plan] || "Free"}</span>
             <button onclick="signOutAccount()" style="background:none; border:none; color:#64748b; font-size:0.75rem; cursor:pointer; font-weight:700;" title="Sign Out">Sign Out</button>
           </div>
         `;
@@ -1286,12 +1308,20 @@
       completeLogin(name, email, "google-linked");
     }
 
-    function completeLogin(name, email, provider) {
+function completeLogin(name, email, provider) {
       const domain = (email.split("@")[1] || "").toLowerCase();
       const existingPlan = (userAccount && userAccount.email === email) ? userAccount.plan : "free";
-      const assignedPlan = APPROVED_UNIVERSITY_DOMAINS.includes(domain) ? "university" : existingPlan;
+      const proDomains = (typeof APPROVED_UNIVERSITY_PRO_DOMAINS !== "undefined" && Array.isArray(APPROVED_UNIVERSITY_PRO_DOMAINS))
+        ? APPROVED_UNIVERSITY_PRO_DOMAINS
+        : [];
+      let assignedPlan = existingPlan;
+      if (proDomains.includes(domain)) {
+        assignedPlan = "university_pro";
+      } else if (APPROVED_UNIVERSITY_DOMAINS.includes(domain) && !["university_pro", "pro_monthly", "pro_yearly", "pro_lifetime"].includes(existingPlan)) {
+        assignedPlan = "university";
+      }
 
-      saveUserAccount({ name, email, provider, plan: assignedPlan });
+      saveUserAccount({ name, email, provider, plan: assignedPlan })
       closeModal("authModal");
 
       if (pendingCheckoutPlan && pendingCheckoutPlan.id !== "free") {
@@ -1361,15 +1391,21 @@
       document.getElementById("contactMessage").focus();
     }
 
-    function promptUpgradeForLockedFeature(featureDescription) {
+function promptUpgradeForLockedFeature(featureDescription, requirePro = false) {
+      const plan = requirePro
+        ? { id: "university_pro", title: "University Pro Membership", priceLabel: "University Pro Tier" }
+        : { id: "90day", title: "90-Day Exam Sprint", priceLabel: "$49.99 (90 Days)" };
+
       if (!userAccount || userAccount.provider === "guest") {
-        pendingCheckoutPlan = { id: "90day", title: "90-Day Exam Sprint", priceLabel: "$49.99 (90 Days)" };
+        pendingCheckoutPlan = plan;
         openAuthModal();
       } else {
-        openCheckoutModal("90day", "90-Day Exam Sprint", "$49.99 (90 Days)");
+        openCheckoutModal(plan.id, plan.title, plan.priceLabel);
       }
-      document.getElementById("checkoutPlanSubtitle").textContent =
-        `Unlock ${featureDescription} plus all 7 species (1,470+ medications) and downloadable study guides.`;
+
+      document.getElementById("checkoutPlanSubtitle").textContent = requirePro
+        ? `Upgrade to University Pro to unlock ${featureDescription}, 8-Mode NAVLE/VTNE Dosing Calculations, the University Pro 3D Dosing Lab, and institutional board-prep tools.`
+        : `Unlock ${featureDescription} plus all 7 species (1,470+ medications) and downloadable study guides.`;
     }
 
     /* ============================================================================
@@ -2086,7 +2122,18 @@ name: "Propofol", drugClass: "Short-Acting Injectable Anesthetic", route: "IV", 
       loadLabSpecies(nextSp);
     }
 
-    function setLabMode(mode, btnEl) {
+ function setLabMode(mode, btnEl) {
+      const proOnlyModes = {
+        math: "8-Mode NAVLE/VTNE Dosing Calculations",
+        exam: "Timed NAVLE / VTNE Board Exam Simulator",
+        rx: "Veterinary Rx & Sig Label Lab",
+        antidote: "Emergency Crash-Cart & Toxicity Antidote Drill",
+        transcript: "University OSCE Competency Transcript"
+      };
+      if (proOnlyModes[mode] && !isUniversityProMember()) {
+        promptUpgradeForLockedFeature(proOnlyModes[mode], true);
+        return;
+      }
       appState.labMode = mode;
       document.querySelectorAll(".lab-tab").forEach(t => t.classList.remove("active"));
       if (btnEl) btnEl.classList.add("active");
@@ -2209,15 +2256,52 @@ name: "Propofol", drugClass: "Short-Acting Injectable Anesthetic", route: "IV", 
         const formMatch = appState.selectedTrayForm === med.dosageForm;
         const siteMatch = hs.route === med.route;
 
-        if (formMatch && siteMatch) {
+const refLabel = med.reference || "Plumb's Veterinary Drug Handbook (10th Ed.) • FDA DailyMed Animal Label";
+        const refUrl = med.referenceUrl || "https://dailymed.nlm.nih.gov/";
+        const refHtml = `<div style="margin-top:8px; padding-top:6px; border-top:1px solid rgba(148,163,184,0.25); font-size:0.74rem; color:#cbd5e1;"><strong>📚 Clinical Reference:</strong> ${refLabel} — <a href="${refUrl}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; text-decoration:underline; font-weight:700;">Verify Source ↗</a></div>`;
+
+        if (appState.pro3dMode && appState.currentProOrder) {
+          const ord = appState.currentProOrder;
+          const prepared = parseFloat(appState.preparedDose || 0);
+          if (prepared <= 0) {
+            appState.answered = false;
+            fb.className = "feedback-box show err";
+            fb.innerHTML = `<strong>⚠️ Empty Instrument:</strong> Use the workbench controls to draw up your syringe or count out your tablets before administering on the 3D patient.`;
+            return;
+          }
+
+          const unitMatch = (appState.preparedUnit || "") === ord.unit;
+          const doseMatch = unitMatch && Math.abs(prepared - ord.target) <= ord.tolerance;
+          const allPassed = formMatch && doseMatch && siteMatch;
+
+          const checksHtml = `
+            <div style="margin:6px 0; padding:6px 8px; background:rgba(15,23,42,0.55); border-radius:6px; font-size:0.8rem; line-height:1.55;">
+              <div>${formMatch ? "✅" : "❌"} <strong>Instrument / Route:</strong> Selected <b>${appState.selectedTrayForm}</b> (Expected: <b>${med.dosageForm}</b>)</div>
+              <div>${doseMatch ? "✅" : "❌"} <strong>Measured Dose:</strong> Prepared <b>${prepared} ${appState.preparedUnit}</b> (Expected: <b>${ord.target} ${ord.unit}</b>)</div>
+              <div>${siteMatch ? "✅" : "❌"} <strong>3D Anatomical Landmark:</strong> Clicked <b>${hs.label}</b> (Expected: <b>${med.routeFull}</b>)</div>
+            </div>
+            <div style="font-size:0.78rem; color:#e2e8f0; margin-bottom:6px;"><strong>📐 Calculation Check:</strong> ${ord.formulaText}</div>
+          `;
+
+          if (allPassed) {
+            appState.score++;
+            btnEl.classList.add("correct");
+            fb.className = "feedback-box show ok";
+            fb.innerHTML = `<strong>🎓 University Pro OSCE Passed (3/3)!</strong>${checksHtml}${med.rationale}<br><br><strong>⚠️ Board-Prep Contraindication Note:</strong> ${med.contraindicationSummary}${refHtml}`;
+          } else {
+            btnEl.classList.add("wrong");
+            fb.className = "feedback-box show err";
+            fb.innerHTML = `<strong>❌ University Pro OSCE Review Needed</strong>${checksHtml}${med.rationale}${refHtml}`;
+          }
+        } else if (formMatch && siteMatch) {
           appState.score++;
           btnEl.classList.add("correct");
           fb.className = "feedback-box show ok";
-          fb.innerHTML = `<strong>✅ Correct Study Selection!</strong><br>Dosage Form: <b>${appState.selectedTrayForm}</b> • Landmark: <b>${med.routeFull}</b><br>${med.rationale}<br><br><strong>⚠️ Board-Prep Contraindication Note:</strong> ${med.contraindicationSummary}`;
+          fb.innerHTML = `<strong>✅ Correct Study Selection!</strong><br>Dosage Form: <b>${appState.selectedTrayForm}</b> • Landmark: <b>${med.routeFull}</b><br>${med.rationale}<br><br><strong>⚠️ Board-Prep Contraindication Note:</strong> ${med.contraindicationSummary}${refHtml}`;
         } else {
           btnEl.classList.add("wrong");
           fb.className = "feedback-box show err";
-          fb.innerHTML = `<strong>❌ Study Review Needed:</strong> You chose form <b>${appState.selectedTrayForm}</b> at landmark <b>${hs.label}</b>.<br>Expected Answer: Form <b>${med.dosageForm}</b> at <b>${med.routeFull}</b>.<br>${med.rationale}`;
+          fb.innerHTML = `<strong>❌ Study Review Needed:</strong> You chose form <b>${appState.selectedTrayForm}</b> at landmark <b>${hs.label}</b>.<br>Expected Answer: Form <b>${med.dosageForm}</b> at <b>${med.routeFull}</b>.<br>${med.rationale}${refHtml}`;
         }
         updateLabScore();
       }
@@ -3091,211 +3175,539 @@ function formatRouteCode(routeCode, contextText = "") {
       syncHotspotRouteLabels();
     });
 
-// ================= 7C. INTERACTIVE VISUAL EQUIPMENT WORKBENCH (PICK UP / PREP / PUT BACK) =================
-    function getEquipmentVisualMeta(formId, labelText = "") {
+// ================= 7C. STANDARD VISUAL EQUIPMENT WORKBENCH + UNIVERSITY PRO 3D DOSING LAB =================
+    function getInstrumentCategory(formId, labelText = "") {
       const key = `${formId || ""} ${labelText || ""}`.toLowerCase();
+      if (/\bpo\b|oral|tablet|pill|capsule|bolus/.test(key)) return "oral";
+      if (/\b(od|os|ou)\b|eye|ophth/.test(key)) return "ophthalmic";
+      if (/\b(ad|as|au)\b|ear|otic/.test(key)) return "otic";
+      if (/\bin\b|nasal|intranasal/.test(key)) return "intranasal";
+      if (/\bimm\b|mammary|udder|teat/.test(key)) return "intramammary";
+      if (/\btop\b|topical|spot|pour|transdermal|dermal/.test(key)) return "topical";
+      return "injectable";
+    }
 
-      // Oral Tablet & Capsule on Counting Tray
-      if (/\bpo\b|oral|tablet|pill|capsule|bolus/.test(key)) {
+    function togglePro3DMode(enablePro) {
+      if (enablePro && typeof isUniversityProMember === "function" && !isUniversityProMember()) {
+        promptUpgradeForLockedFeature("University Pro 3D Dosing & Administration Lab", true);
+        return;
+      }
+      appState.pro3dMode = Boolean(enablePro);
+      appState.currentProOrder = null;
+      appState.currentProOrderKey = null;
+      appState.preparedDose = 0;
+      appState.preparedUnit = "";
+      renderLabSidebar();
+    }
+
+    function generatePro3DOrder(med, speciesKey) {
+      const cat = getInstrumentCategory(med.dosageForm || med.route, med.routeFull || "");
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+      if (cat === "oral") {
+        const presetsBySpecies = {
+          dog: [
+            { wt: 10, dose: 5, str: 25, unit: "mg" },
+            { wt: 15, dose: 5, str: 50, unit: "mg" },
+            { wt: 20, dose: 5, str: 50, unit: "mg" },
+            { wt: 25, dose: 10, str: 100, unit: "mg" },
+            { wt: 30, dose: 5, str: 100, unit: "mg" }
+          ],
+          cat: [
+            { wt: 4, dose: 5, str: 20, unit: "mg" },
+            { wt: 5, dose: 5, str: 25, unit: "mg" },
+            { wt: 5, dose: 5, str: 50, unit: "mg" },
+            { wt: 6, dose: 5, str: 20, unit: "mg" }
+          ],
+          horse: [
+            { wt: 500, dose: 2, str: 500, unit: "mg" },
+            { wt: 500, dose: 3, str: 500, unit: "mg" },
+            { wt: 450, dose: 2, str: 600, unit: "mg" }
+          ],
+          cow: [
+            { wt: 500, dose: 2, str: 500, unit: "mg" },
+            { wt: 600, dose: 2.5, str: 500, unit: "mg" }
+          ],
+          sheep: [
+            { wt: 60, dose: 5, str: 200, unit: "mg" },
+            { wt: 50, dose: 10, str: 250, unit: "mg" }
+          ],
+          pig: [
+            { wt: 80, dose: 5, str: 200, unit: "mg" },
+            { wt: 60, dose: 5, str: 150, unit: "mg" }
+          ],
+          chicken: [
+            { wt: 2, dose: 10, str: 20, unit: "mg" },
+            { wt: 2, dose: 15, str: 20, unit: "mg" }
+          ]
+        };
+        const p = pick(presetsBySpecies[speciesKey] || presetsBySpecies.dog);
+        const totalMg = +(p.wt * p.dose).toFixed(1);
+        const target = +(totalMg / p.str).toFixed(1);
         return {
-          title: "Oral Medication (Scored Tablet & Capsule)",
-          badge: "PO — Oral Administration",
-          hint: "Inspect tablet/capsule form. If this case requires parenteral injection instead, put it back on the tray.",
-          hasPlunger: false,
-          svg: `
-            <svg viewBox="0 0 260 110" width="100%" height="96" aria-label="Oral tablet and capsule on pharmacy tray">
-              <defs>
-                <linearGradient id="trayGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#1e3a8a"/><stop offset="100%" stop-color="#0f172a"/>
-                </linearGradient>
-                <linearGradient id="tabGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#cbd5e1"/>
-                </linearGradient>
-                <linearGradient id="capRed" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#ef4444"/><stop offset="100%" stop-color="#991b1b"/>
-                </linearGradient>
-              </defs>
-              <!-- Pharmacy counting tray -->
-              <rect x="14" y="14" width="232" height="82" rx="14" fill="url(#trayGrad)" stroke="#38bdf8" stroke-width="1.5"/>
-              <rect x="24" y="22" width="170" height="66" rx="8" fill="rgba(15,23,42,0.55)" stroke="#334155"/>
-              <!-- Counting chute -->
-              <rect x="202" y="22" width="34" height="66" rx="6" fill="#1e293b" stroke="#475569"/>
-              <text x="219" y="59" text-anchor="middle" fill="#64748b" font-size="8" font-weight="700">PO</text>
-              <!-- Realistic Scored Round Tablet -->
-              <ellipse cx="78" cy="58" rx="22" ry="18" fill="#64748b" opacity="0.35"/>
-              <circle cx="76" cy="54" r="19" fill="url(#tabGrad)" stroke="#94a3b8" stroke-width="1.5"/>
-              <line x1="60" y1="54" x2="92" y2="54" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
-              <text x="76" y="48" text-anchor="middle" fill="#475569" font-size="6.5" font-weight="800">VET</text>
-              <!-- Realistic Two-Tone Gelatin Capsule -->
-              <g transform="translate(142,54) rotate(-18)">
-                <rect x="-26" y="-11" width="52" height="22" rx="11" fill="url(#tabGrad)" stroke="#94a3b8" stroke-width="1.2"/>
-                <path d="M0,-11 L15,-11 A11,11 0 0,1 15,11 L0,11 Z" fill="url(#capRed)"/>
-                <line x1="-18" y1="-5" x2="18" y2="-5" stroke="#ffffff" stroke-width="2" opacity="0.45" stroke-linecap="round"/>
-              </g>
-            </svg>
-          `
+          category: "oral",
+          unit: "tablets",
+          target,
+          tolerance: 0.05,
+          maxVal: 6,
+          step: 0.5,
+          summaryLines: [
+            `Patient Weight: <strong>${p.wt} kg</strong>`,
+            `Prescribed Dose: <strong>${p.dose} mg/kg</strong>`,
+            `Stock on Shelf: <strong>${p.str} ${p.unit} scored tablets</strong>`
+          ],
+          formulaText: `${p.wt} kg × ${p.dose} mg/kg = ${totalMg} mg ÷ ${p.str} mg/tablet = <strong>${target} tablet(s)</strong>`
         };
       }
 
-      // Ophthalmic Dropper (OD / OS / OU)
-      if (/\b(od|os|ou)\b|eye|ophth/.test(key)) {
+      if (cat === "ophthalmic" || cat === "otic") {
+        const drops = pick([1, 2, 3]);
+        const targetArea = cat === "ophthalmic" ? "affected eye" : "affected ear canal";
         return {
+          category: cat,
+          unit: "drops",
+          target: drops,
+          tolerance: 0,
+          maxVal: 6,
+          step: 1,
+          summaryLines: [
+            `Order: Instill <strong>${drops} drop(s)</strong> into the ${targetArea}`,
+            `Verify sterile dropper tip & correct anatomical site`
+          ],
+          formulaText: `Prescribed volume: <strong>${drops} drop(s)</strong>`
+        };
+      }
+
+      if (cat === "intramammary") {
+        const tubes = pick([1, 2]);
+        return {
+          category: "intramammary",
+          unit: "tubes",
+          target: tubes,
+          tolerance: 0,
+          maxVal: 4,
+          step: 1,
+          summaryLines: [
+            `Clinical Finding: <strong>${tubes} affected mammary quarter(s)</strong>`,
+            `Order: Infuse <strong>1 sterile IMM tube per affected quarter</strong>`
+          ],
+          formulaText: `${tubes} affected quarter(s) × 1 tube/quarter = <strong>${tubes} IMM tube(s)</strong>`
+        };
+      }
+
+      if (cat === "intranasal") {
+        const vol = pick([0.5, 1.0, 1.5]);
+        return {
+          category: "intranasal",
+          unit: "mL",
+          target: vol,
+          tolerance: 0.05,
+          maxVal: 2.0,
+          step: 0.5,
+          summaryLines: [
+            `Order: Administer <strong>${vol.toFixed(1)} mL</strong> via needleless intranasal applicator`,
+            `Verify NO needle is attached before administration`
+          ],
+          formulaText: `Prepared intranasal volume: <strong>${vol.toFixed(1)} mL</strong>`
+        };
+      }
+
+      if (cat === "topical") {
+        return {
+          category: "topical",
+          unit: "pipettes",
+          target: 1,
+          tolerance: 0,
+          maxVal: 3,
+          step: 1,
+          summaryLines: [
+            `Order: Apply <strong>1 weight-matched topical pipette</strong> directly to parted skin`,
+            `Do not inject or administer orally`
+          ],
+          formulaText: `Standard topical single-dose application: <strong>1 pipette</strong>`
+        };
+      }
+
+      // Injectable (IV / IM / SQ) — species-scaled syringes (3 mL, 10 mL, or 20 mL)
+      const injPresets = {
+        dog: [
+          { wt: 10, dose: 2, conc: 10, maxVol: 3, step: 0.1 },
+          { wt: 12, dose: 4, conc: 20, maxVol: 3, step: 0.1 },
+          { wt: 15, dose: 2, conc: 25, maxVol: 3, step: 0.1 },
+          { wt: 20, dose: 2, conc: 20, maxVol: 3, step: 0.1 },
+          { wt: 25, dose: 4, conc: 50, maxVol: 3, step: 0.1 }
+        ],
+        cat: [
+          { wt: 4, dose: 2, conc: 10, maxVol: 3, step: 0.1 },
+          { wt: 4.5, dose: 4, conc: 10, maxVol: 3, step: 0.1 },
+          { wt: 5, dose: 2, conc: 10, maxVol: 3, step: 0.1 },
+          { wt: 5, dose: 5, conc: 25, maxVol: 3, step: 0.1 },
+          { wt: 6, dose: 2, conc: 10, maxVol: 3, step: 0.1 }
+        ],
+        chicken: [
+          { wt: 2, dose: 5, conc: 10, maxVol: 3, step: 0.1 },
+          { wt: 2.5, dose: 4, conc: 10, maxVol: 3, step: 0.1 },
+          { wt: 1.5, dose: 10, conc: 10, maxVol: 3, step: 0.1 }
+        ],
+        sheep: [
+          { wt: 50, dose: 5, conc: 50, maxVol: 10, step: 0.5 },
+          { wt: 60, dose: 5, conc: 50, maxVol: 10, step: 0.5 },
+          { wt: 70, dose: 10, conc: 100, maxVol: 10, step: 0.5 }
+        ],
+        pig: [
+          { wt: 60, dose: 5, conc: 50, maxVol: 10, step: 0.5 },
+          { wt: 80, dose: 5, conc: 50, maxVol: 10, step: 0.5 },
+          { wt: 100, dose: 4.5, conc: 100, maxVol: 10, step: 0.5 }
+        ],
+        horse: [
+          { wt: 500, dose: 1.1, conc: 50, maxVol: 20, step: 1 },
+          { wt: 500, dose: 2, conc: 100, maxVol: 20, step: 1 },
+          { wt: 450, dose: 2, conc: 50, maxVol: 20, step: 1 },
+          { wt: 600, dose: 2, conc: 100, maxVol: 20, step: 1 }
+        ],
+        cow: [
+          { wt: 500, dose: 1.1, conc: 50, maxVol: 20, step: 1 },
+          { wt: 600, dose: 2, conc: 100, maxVol: 20, step: 1 },
+          { wt: 550, dose: 2, conc: 100, maxVol: 20, step: 1 },
+          { wt: 500, dose: 3, conc: 100, maxVol: 20, step: 1 }
+        ]
+      };
+      const p = pick(injPresets[speciesKey] || injPresets.dog);
+      const totalMg = +(p.wt * p.dose).toFixed(1);
+      const target = +(totalMg / p.conc).toFixed(1);
+      return {
+        category: "injectable",
+        unit: "mL",
+        target,
+        tolerance: p.step <= 0.1 ? 0.1 : p.step * 0.5,
+        maxVal: p.maxVol,
+        step: p.step,
+        summaryLines: [
+          `Patient Weight: <strong>${p.wt} kg</strong>`,
+          `Prescribed Dose: <strong>${p.dose} mg/kg</strong>`,
+          `Available Vial: <strong>${p.conc} mg/mL</strong>`
+        ],
+        formulaText: `${p.wt} kg × ${p.dose} mg/kg = ${totalMg} mg ÷ ${p.conc} mg/mL = <strong>${target} mL</strong>`
+      };
+    }
+
+    function renderPro3DModeHeader() {
+      const deck = typeof getActiveStudyDeck === "function" ? getActiveStudyDeck() : [];
+      const med = deck[appState.caseIdx];
+      const hasProAccess = typeof isUniversityProMember === "function" && isUniversityProMember();
+      if (!hasProAccess && appState.pro3dMode) appState.pro3dMode = false;
+      const isPro = Boolean(appState.pro3dMode);
+
+      let orderHtml = "";
+      if (isPro && med) {
+        const orderKey = `${appState.species}__${med.name}__${appState.caseIdx}`;
+        if (appState.currentProOrderKey !== orderKey || !appState.currentProOrder) {
+          appState.currentProOrder = generatePro3DOrder(med, appState.species);
+          appState.currentProOrderKey = orderKey;
+          appState.preparedDose = 0;
+          appState.preparedUnit = "";
+        }
+        const ord = appState.currentProOrder;
+        orderHtml = `
+          <div style="background:rgba(15,23,42,0.92); border:1.5px solid #a855f7; border-radius:10px; padding:10px; margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span style="background:rgba(168,85,247,0.2); color:#e9d5ff; padding:2px 8px; border-radius:999px; font-size:0.7rem; font-weight:800;">🎓 UNIVERSITY PRO CLINICAL ORDER</span>
+              <span style="font-size:0.7rem; color:#94a3b8; font-weight:700;">3-Point OSCE Check</span>
+            </div>
+            <div style="font-size:0.8rem; color:#f8fafc; line-height:1.5;">
+              ${ord.summaryLines.map(l => `<div>• ${l}</div>`).join("")}
+            </div>
+            <div style="margin-top:6px; font-size:0.73rem; color:#c084fc; font-weight:700;">
+              Pick up the right tool below, measure the exact dose, then click the 3D landmark.
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:10px;">
+          <button type="button" onclick="togglePro3DMode(false)"
+            style="padding:7px 8px; border-radius:8px; font-size:0.74rem; font-weight:800; cursor:pointer; border:1.5px solid ${!isPro ? "#38bdf8" : "#334155"}; background:${!isPro ? "rgba(56,189,248,0.18)" : "#0f172a"}; color:${!isPro ? "#f8fafc" : "#94a3b8"};">
+            🧰 Standard 3D Study
+            <div style="font-size:0.66rem; font-weight:600; opacity:0.85;">Tool &amp; Landmark Only</div>
+          </button>
+          <button type="button" onclick="togglePro3DMode(true)"
+            style="padding:7px 8px; border-radius:8px; font-size:0.74rem; font-weight:800; cursor:pointer; border:1.5px solid ${isPro ? "#a855f7" : "#334155"}; background:${isPro ? "rgba(168,85,247,0.22)" : "#0f172a"}; color:${isPro ? "#f8fafc" : "#cbd5e1"};">
+            ${hasProAccess ? "🎓" : "🔒"} University Pro 3D
+            <div style="font-size:0.66rem; font-weight:600; opacity:0.85;">Tool + Exact Dose + Site</div>
+          </button>
+        </div>
+        ${orderHtml}
+      `;
+    }
+
+    function renderProTabletSVG(count) {
+      const whole = Math.floor(count);
+      const hasHalf = (count - whole) >= 0.4;
+      let pillsHtml = "";
+      let idx = 0;
+
+      for (let i = 0; i < whole; i++) {
+        const col = idx % 3;
+        const row = Math.floor(idx / 3);
+        const cx = 56 + col * 52;
+        const cy = 38 + row * 34;
+        pillsHtml += `
+          <circle cx="${cx}" cy="${cy}" r="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+          <line x1="${cx - 11}" y1="${cy}" x2="${cx + 11}" y2="${cy}" stroke="#64748b" stroke-width="1.8" stroke-linecap="round"/>
+        `;
+        idx++;
+      }
+      if (hasHalf) {
+        const col = idx % 3;
+        const row = Math.floor(idx / 3);
+        const cx = 56 + col * 52;
+        const cy = 38 + row * 34;
+        pillsHtml += `
+          <path d="M ${cx - 14} ${cy} A 14 14 0 0 1 ${cx + 14} ${cy} Z" fill="#fde68a" stroke="#d97706" stroke-width="1.4"/>
+          <line x1="${cx - 14}" y1="${cy}" x2="${cx + 14}" y2="${cy}" stroke="#92400e" stroke-width="1.5"/>
+          <text x="${cx}" y="${cy + 10}" text-anchor="middle" fill="#fde68a" font-size="7" font-weight="800">1/2</text>
+        `;
+      }
+      if (count <= 0) {
+        pillsHtml = `<text x="108" y="59" text-anchor="middle" fill="#64748b" font-size="10" font-weight="700">Tray Empty — Use +0.5 to Count Tablets</text>`;
+      }
+
+      return `
+        <svg viewBox="0 0 260 106" width="100%" height="92" aria-label="Interactive pharmacy counting tray">
+          <rect x="14" y="10" width="232" height="86" rx="14" fill="#172554" stroke="#a855f7" stroke-width="1.6"/>
+          <rect x="24" y="18" width="172" height="70" rx="8" fill="rgba(15,23,42,0.72)" stroke="#334155"/>
+          <rect x="204" y="18" width="32" height="70" rx="6" fill="#1e293b" stroke="#475569"/>
+          <text x="220" y="56" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="800">${count}</text>
+          <text x="220" y="67" text-anchor="middle" fill="#94a3b8" font-size="6.5" font-weight="700">TABS</text>
+          ${pillsHtml}
+        </svg>
+      `;
+    }
+
+    function getEquipmentVisualMeta(formId, labelText = "", isPro = false) {
+      const cat = getInstrumentCategory(formId, labelText);
+      const key = `${formId || ""} ${labelText || ""}`.toLowerCase();
+
+      if (cat === "oral") {
+        return {
+          category: "oral",
+          unit: "tablets",
+          title: "Oral Medication (Scored Tablet & Capsule)",
+          badge: "PO — Oral Administration",
+          hint: isPro
+            ? "Count the exact tablet dose onto the tray below (supports half-tablets), or put it back to grab a syringe."
+            : "Inspect tablet/capsule form. If this case requires an injection instead, put it back on the tray.",
+          svg: isPro
+            ? `<div id="proTabletSvgWrap">${renderProTabletSVG(0)}</div>`
+            : `
+              <svg viewBox="0 0 260 106" width="100%" height="92" aria-label="Oral tablet and capsule on pharmacy tray">
+                <defs>
+                  <linearGradient id="trayGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#1e3a8a"/><stop offset="100%" stop-color="#0f172a"/>
+                  </linearGradient>
+                  <linearGradient id="tabGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#cbd5e1"/>
+                  </linearGradient>
+                  <linearGradient id="capRed" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#ef4444"/><stop offset="100%" stop-color="#991b1b"/>
+                  </linearGradient>
+                </defs>
+                <rect x="14" y="12" width="232" height="82" rx="14" fill="url(#trayGrad)" stroke="#38bdf8" stroke-width="1.5"/>
+                <rect x="24" y="20" width="170" height="66" rx="8" fill="rgba(15,23,42,0.55)" stroke="#334155"/>
+                <rect x="202" y="20" width="34" height="66" rx="6" fill="#1e293b" stroke="#475569"/>
+                <text x="219" y="57" text-anchor="middle" fill="#64748b" font-size="8" font-weight="700">PO</text>
+                <circle cx="76" cy="53" r="19" fill="url(#tabGrad)" stroke="#94a3b8" stroke-width="1.5"/>
+                <line x1="60" y1="53" x2="92" y2="53" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+                <text x="76" y="47" text-anchor="middle" fill="#475569" font-size="6.5" font-weight="800">VET</text>
+                <g transform="translate(142,53) rotate(-18)">
+                  <rect x="-26" y="-11" width="52" height="22" rx="11" fill="url(#tabGrad)" stroke="#94a3b8" stroke-width="1.2"/>
+                  <path d="M0,-11 L15,-11 A11,11 0 0,1 15,11 L0,11 Z" fill="url(#capRed)"/>
+                  <line x1="-18" y1="-5" x2="18" y2="-5" stroke="#ffffff" stroke-width="2" opacity="0.45" stroke-linecap="round"/>
+                </g>
+              </svg>
+            `
+        };
+      }
+
+      if (cat === "ophthalmic") {
+        return {
+          category: "ophthalmic",
+          unit: "drops",
           title: "Sterile Ophthalmic Dropper Bottle",
           badge: "Ophthalmic — Eye Administration",
           hint: "Hold sterile tip 1–2 cm above the conjunctival sac without touching the cornea.",
-          hasPlunger: false,
           svg: `
-            <svg viewBox="0 0 260 110" width="100%" height="96" aria-label="Ophthalmic eye dropper bottle">
-              <rect x="52" y="28" width="96" height="54" rx="14" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
-              <rect x="68" y="36" width="56" height="38" rx="4" fill="#0284c7"/>
-              <text x="96" y="53" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800">STERILE</text>
-              <text x="96" y="64" text-anchor="middle" fill="#bae6fd" font-size="7.5" font-weight="700">OPHTHALMIC</text>
-              <rect x="148" y="42" width="18" height="26" rx="3" fill="#cbd5e1" stroke="#64748b"/>
-              <polygon points="166,46 196,53 196,57 166,64" fill="#f8fafc" stroke="#94a3b8"/>
-              <path d="M214,55 C224,55 228,63 220,68 C212,73 206,65 214,55 Z" fill="#38bdf8"/>
+            <svg viewBox="0 0 260 106" width="100%" height="90" aria-label="Ophthalmic eye dropper bottle">
+              <rect x="52" y="26" width="96" height="54" rx="14" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+              <rect x="68" y="34" width="56" height="38" rx="4" fill="#0284c7"/>
+              <text x="96" y="51" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800">STERILE</text>
+              <text x="96" y="62" text-anchor="middle" fill="#bae6fd" font-size="7.5" font-weight="700">OPHTHALMIC</text>
+              <rect x="148" y="40" width="18" height="26" rx="3" fill="#cbd5e1" stroke="#64748b"/>
+              <polygon points="166,44 196,51 196,55 166,62" fill="#f8fafc" stroke="#94a3b8"/>
+              <path d="M214,53 C224,53 228,61 220,66 C212,71 206,63 214,53 Z" fill="#38bdf8"/>
             </svg>
           `
         };
       }
 
-      // Otic Applicator (AD / AS / AU)
-      if (/\b(ad|as|au)\b|ear|otic/.test(key)) {
+      if (cat === "otic") {
         return {
+          category: "otic",
+          unit: "drops",
           title: "Otic Ear-Canal Dropper Applicator",
           badge: "Otic — Ear Canal Administration",
           hint: "Gently lift the pinna to straighten the vertical ear canal before instilling drops.",
-          hasPlunger: false,
           svg: `
-            <svg viewBox="0 0 260 110" width="100%" height="96" aria-label="Otic ear dropper bottle">
-              <rect x="46" y="30" width="94" height="50" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
-              <rect x="60" y="38" width="60" height="34" rx="4" fill="#b45309"/>
-              <text x="90" y="54" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800">OTIC</text>
-              <text x="90" y="65" text-anchor="middle" fill="#fde68a" font-size="7" font-weight="700">EAR DROPS</text>
-              <polygon points="140,42 198,51 198,59 140,68" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
-              <circle cx="212" cy="55" r="5" fill="#fbbf24"/>
+            <svg viewBox="0 0 260 106" width="100%" height="90" aria-label="Otic ear dropper bottle">
+              <rect x="46" y="28" width="94" height="50" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+              <rect x="60" y="36" width="60" height="34" rx="4" fill="#b45309"/>
+              <text x="90" y="52" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800">OTIC</text>
+              <text x="90" y="63" text-anchor="middle" fill="#fde68a" font-size="7" font-weight="700">EAR DROPS</text>
+              <polygon points="140,40 198,49 198,57 140,66" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+              <circle cx="212" cy="53" r="5" fill="#fbbf24"/>
             </svg>
           `
         };
       }
 
-      // Intranasal Applicator (IN)
-      if (/\bin\b|nasal|intranasal/.test(key)) {
+      if (cat === "intranasal") {
         return {
+          category: "intranasal",
+          unit: "mL",
           title: "Needleless Intranasal (IN) Applicator",
           badge: "IN — Intranasal Mucosal Tip",
           hint: "Verify NO needle is attached—strictly for intranasal mucosal administration (never inject).",
-          hasPlunger: false,
           svg: `
-            <svg viewBox="0 0 260 110" width="100%" height="96" aria-label="Needleless intranasal syringe">
-              <rect x="30" y="48" width="46" height="14" rx="3" fill="#94a3b8"/>
-              <rect x="22" y="36" width="10" height="38" rx="3" fill="#cbd5e1"/>
-              <rect x="76" y="38" width="92" height="34" rx="5" fill="rgba(226,232,240,0.9)" stroke="#38bdf8" stroke-width="1.5"/>
-              <rect x="86" y="42" width="48" height="26" fill="rgba(56,189,248,0.45)"/>
-              <polygon points="168,44 198,38 198,72 168,66" fill="#0284c7" stroke="#bae6fd" stroke-width="1.2"/>
-              <line x1="206" y1="55" x2="226" y2="42" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3"/>
-              <line x1="206" y1="55" x2="230" y2="55" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3"/>
-              <line x1="206" y1="55" x2="226" y2="68" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3"/>
+            <svg viewBox="0 0 260 106" width="100%" height="90" aria-label="Needleless intranasal syringe">
+              <rect x="30" y="46" width="46" height="14" rx="3" fill="#94a3b8"/>
+              <rect x="22" y="34" width="10" height="38" rx="3" fill="#cbd5e1"/>
+              <rect x="76" y="36" width="92" height="34" rx="5" fill="rgba(226,232,240,0.9)" stroke="#38bdf8" stroke-width="1.5"/>
+              <rect x="86" y="40" width="48" height="26" fill="rgba(56,189,248,0.45)"/>
+              <polygon points="168,42 198,36 198,70 168,64" fill="#0284c7" stroke="#bae6fd" stroke-width="1.2"/>
+              <line x1="206" y1="53" x2="226" y2="40" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3"/>
+              <line x1="206" y1="53" x2="230" y2="53" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3"/>
+              <line x1="206" y1="53" x2="226" y2="66" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3"/>
             </svg>
           `
         };
       }
 
-      // Intramammary Infusion Tube (IMM)
-      if (/\bimm\b|mammary|udder|teat/.test(key)) {
+      if (cat === "intramammary") {
         return {
+          category: "intramammary",
+          unit: "tubes",
           title: "Sterile Intramammary (IMM) Infusion Tube",
           badge: "IMM — Intramammary Only (Not IM)",
-          hint: "Clean/disinfect teat end with alcohol and use partial-insertion technique.",
-          hasPlunger: false,
+          hint: "Disinfect teat end with alcohol and use partial-insertion technique.",
           svg: `
-            <svg viewBox="0 0 260 110" width="100%" height="96" aria-label="Intramammary infusion tube">
-              <rect x="28" y="48" width="50" height="14" rx="3" fill="#cbd5e1"/>
-              <rect x="78" y="36" width="98" height="38" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
-              <text x="127" y="58" text-anchor="middle" fill="#166534" font-size="9" font-weight="800">IMM TUBE</text>
-              <rect x="176" y="47" width="48" height="16" rx="4" fill="#ffffff" stroke="#22c55e" stroke-width="1.5"/>
-              <line x1="206" y1="47" x2="206" y2="63" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2,2"/>
+            <svg viewBox="0 0 260 106" width="100%" height="90" aria-label="Intramammary infusion tube">
+              <rect x="28" y="46" width="50" height="14" rx="3" fill="#cbd5e1"/>
+              <rect x="78" y="34" width="98" height="38" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
+              <text x="127" y="56" text-anchor="middle" fill="#166534" font-size="9" font-weight="800">IMM TUBE</text>
+              <rect x="176" y="45" width="48" height="16" rx="4" fill="#ffffff" stroke="#22c55e" stroke-width="1.5"/>
+              <line x1="206" y1="45" x2="206" y2="61" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2,2"/>
             </svg>
           `
         };
       }
 
-      // Topical / Transdermal Pipette
-      if (/\btop\b|topical|spot|pour|transdermal|dermal/.test(key)) {
+      if (cat === "topical") {
         return {
+          category: "topical",
+          unit: "pipettes",
           title: "Topical Spot-On / Transdermal Pipette",
           badge: "Topical — Cutaneous Application",
           hint: "Part hair coat down to intact skin; never inject or give orally.",
-          hasPlunger: false,
           svg: `
-            <svg viewBox="0 0 260 110" width="100%" height="96" aria-label="Topical spot-on pipette">
-              <ellipse cx="92" cy="55" rx="46" ry="24" fill="#a78bfa" stroke="#ddd6fe" stroke-width="1.5"/>
-              <text x="92" y="58" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800">SPOT-ON</text>
-              <polygon points="136,47 204,52 204,58 136,63" fill="#c4b5fd" stroke="#ede9fe"/>
-              <path d="M220,55 C228,55 232,63 224,67 C216,71 212,63 220,55 Z" fill="#a78bfa"/>
+            <svg viewBox="0 0 260 106" width="100%" height="90" aria-label="Topical spot-on pipette">
+              <ellipse cx="92" cy="53" rx="46" ry="24" fill="#a78bfa" stroke="#ddd6fe" stroke-width="1.5"/>
+              <text x="92" y="56" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800">SPOT-ON</text>
+              <polygon points="136,45 204,50 204,56 136,61" fill="#c4b5fd" stroke="#ede9fe"/>
+              <path d="M220,53 C228,53 232,61 224,65 C216,69 212,61 220,53 Z" fill="#a78bfa"/>
             </svg>
           `
         };
       }
 
-      // Default: Realistic Calibrated Injectable Syringe (IV / IM / SQ)
-      let hubColor = "#38bdf8"; // IV Blue
+      // Injectable Syringe (IV / IM / SQ)
+      let hubColor = "#38bdf8";
       let badgeText = "IV — Intravenous Syringe & Catheter";
-      let hintText = "Draw medication volume with the plunger below, verify zero air bubbles, then click the venous landmark.";
+      let hintText = isPro
+        ? "Draw the exact calculated mL with the plunger below, verify zero air bubbles, then click the venous landmark."
+        : "Inspect IV syringe setup. Click the correct venous landmark on the 3D patient (or put it back to swap tools).";
       if (/\bim\b|intramuscular/.test(key)) {
-        hubColor = "#f59e0b"; // IM Amber/20G
+        hubColor = "#f59e0b";
         badgeText = "IM — Intramuscular Needle & Syringe";
-        hintText = "Draw dose below. Aspirate after inserting into muscle belly to confirm no blood flashback.";
+        hintText = isPro
+          ? "Draw the exact calculated mL below. Aspirate after inserting into muscle belly to verify no blood flashback."
+          : "Inspect IM needle & syringe. Aspirate before injecting into muscle belly (or put it back to swap tools).";
       } else if (/\b(sq|sc)\b|subcutaneous/.test(key)) {
-        hubColor = "#22c55e"; // SQ Green/22G
+        hubColor = "#22c55e";
         badgeText = "SQ — Subcutaneous Needle & Syringe";
-        hintText = "Draw dose below. Tent loose skin before inserting needle into subcutaneous space.";
+        hintText = isPro
+          ? "Draw the exact calculated mL below. Tent loose skin before inserting into the subcutaneous space."
+          : "Inspect SQ needle & syringe. Tent loose skin before administering (or put it back to swap tools).";
       }
 
+      const maxVol = (isPro && appState.currentProOrder && appState.currentProOrder.category === "injectable")
+        ? appState.currentProOrder.maxVal
+        : (["horse", "cow"].includes(appState.species) ? 20 : ["sheep", "pig"].includes(appState.species) ? 10 : 3);
+
+      const tickLabels = maxVol === 20 ? ["20", "10", "5 mL"] : maxVol === 10 ? ["10", "6", "3 mL"] : ["3", "2", "1 mL"];
+      const initialShift = isPro ? 78 : 42;
+      const initialFluidX = 108 + initialShift;
+      const initialFluidW = Math.max(0, 188 - initialFluidX);
+
       return {
-        title: "Calibrated 3 mL Injectable Syringe",
+        category: "injectable",
+        unit: "mL",
+        maxVol,
+        step: maxVol === 20 ? 1 : maxVol === 10 ? 0.5 : 0.1,
+        title: isPro ? `Calibrated ${maxVol} mL Injectable Syringe` : "Injectable Syringe & Needle",
         badge: badgeText,
         hint: hintText,
-        hasPlunger: true,
-        hubColor,
         svg: `
-          <svg viewBox="0 0 280 104" width="100%" height="90" aria-label="Calibrated veterinary syringe">
-            <!-- Plunger Thumb Rest & Rod (moves dynamically via updateSyringePlunger) -->
-            <g id="svgPlungerGroup" transform="translate(28, 0)">
-              <rect x="8" y="30" width="8" height="44" rx="3" fill="#94a3b8"/>
-              <rect x="16" y="46" width="86" height="12" rx="2" fill="#cbd5e1"/>
-              <rect x="98" y="36" width="10" height="32" rx="2" fill="#1e293b" stroke="#64748b"/>
+          <svg viewBox="0 0 280 100" width="100%" height="88" aria-label="Veterinary injectable syringe">
+            <g id="svgPlungerGroup" transform="translate(${initialShift}, 0)">
+              <rect x="8" y="28" width="8" height="44" rx="3" fill="#94a3b8"/>
+              <rect x="16" y="44" width="86" height="12" rx="2" fill="#cbd5e1"/>
+              <rect x="98" y="34" width="10" height="32" rx="2" fill="#1e293b" stroke="#64748b"/>
             </g>
-            <!-- Liquid Medication Fill -->
-            <rect id="svgFluidFill" x="136" y="37" width="52" height="30" fill="${hubColor}" opacity="0.45"/>
-            <!-- Syringe Barrel -->
-            <rect x="68" y="34" width="122" height="36" rx="4" fill="rgba(248,250,252,0.12)" stroke="#e2e8f0" stroke-width="1.8"/>
-            <rect x="64" y="24" width="6" height="56" rx="2" fill="#e2e8f0"/>
-            <!-- Graduation Tick Marks -->
-            <line x1="92" y1="34" x2="92" y2="44" stroke="#f8fafc" stroke-width="1.4"/>
-            <line x1="112" y1="34" x2="112" y2="42" stroke="#cbd5e1" stroke-width="1.1"/>
-            <line x1="132" y1="34" x2="132" y2="44" stroke="#f8fafc" stroke-width="1.4"/>
-            <line x1="152" y1="34" x2="152" y2="42" stroke="#cbd5e1" stroke-width="1.1"/>
-            <line x1="172" y1="34" x2="172" y2="44" stroke="#f8fafc" stroke-width="1.4"/>
-            <text x="92" y="64" text-anchor="middle" fill="#cbd5e1" font-size="8" font-weight="700">3</text>
-            <text x="132" y="64" text-anchor="middle" fill="#cbd5e1" font-size="8" font-weight="700">2</text>
-            <text x="172" y="64" text-anchor="middle" fill="#cbd5e1" font-size="8" font-weight="700">1 mL</text>
-            <!-- Luer Tip & Color-Coded Needle Hub -->
-            <rect x="190" y="45" width="10" height="14" rx="2" fill="#e2e8f0"/>
-            <polygon points="200,43 216,46 216,58 200,61" fill="${hubColor}" stroke="#ffffff" stroke-width="1"/>
-            <!-- Beveled Stainless Needle -->
-            <line x1="216" y1="52" x2="270" y2="52" stroke="#f8fafc" stroke-width="2.4"/>
-            <polygon points="266,50.5 274,52 266,53.5" fill="#ffffff"/>
+            <rect id="svgFluidFill" x="${initialFluidX}" y="35" width="${initialFluidW}" height="30" fill="${hubColor}" opacity="0.48"/>
+            <rect x="68" y="32" width="122" height="36" rx="4" fill="rgba(248,250,252,0.12)" stroke="#e2e8f0" stroke-width="1.8"/>
+            <rect x="64" y="22" width="6" height="56" rx="2" fill="#e2e8f0"/>
+            ${isPro ? `
+              <line x1="92" y1="32" x2="92" y2="42" stroke="#f8fafc" stroke-width="1.4"/>
+              <line x1="112" y1="32" x2="112" y2="40" stroke="#cbd5e1" stroke-width="1.1"/>
+              <line x1="132" y1="32" x2="132" y2="42" stroke="#f8fafc" stroke-width="1.4"/>
+              <line x1="152" y1="32" x2="152" y2="40" stroke="#cbd5e1" stroke-width="1.1"/>
+              <line x1="172" y1="32" x2="172" y2="42" stroke="#f8fafc" stroke-width="1.4"/>
+              <text x="92" y="62" text-anchor="middle" fill="#cbd5e1" font-size="8" font-weight="700">${tickLabels[0]}</text>
+              <text x="132" y="62" text-anchor="middle" fill="#cbd5e1" font-size="8" font-weight="700">${tickLabels[1]}</text>
+              <text x="172" y="62" text-anchor="middle" fill="#cbd5e1" font-size="8" font-weight="700">${tickLabels[2]}</text>
+            ` : `
+              <line x1="104" y1="32" x2="104" y2="40" stroke="#94a3b8" stroke-width="1.1"/>
+              <line x1="134" y1="32" x2="134" y2="40" stroke="#94a3b8" stroke-width="1.1"/>
+              <line x1="164" y1="32" x2="164" y2="40" stroke="#94a3b8" stroke-width="1.1"/>
+            `}
+            <rect x="190" y="43" width="10" height="14" rx="2" fill="#e2e8f0"/>
+            <polygon points="200,41 216,44 216,56 200,59" fill="${hubColor}" stroke="#ffffff" stroke-width="1"/>
+            <line x1="216" y1="50" x2="270" y2="50" stroke="#f8fafc" stroke-width="2.4"/>
+            <polygon points="266,48.5 274,50 266,51.5" fill="#ffffff"/>
           </svg>
         `
       };
     }
 
-    function updateSyringePlunger(valMl) {
-      const ml = parseFloat(valMl);
+    function updateSyringePlunger(valMl, maxVol = 3) {
+      const ml = parseFloat(valMl) || 0;
+      appState.preparedDose = ml;
+      appState.preparedUnit = "mL";
       const lbl = document.getElementById("syringeDrawLabel");
-      if (lbl) lbl.textContent = `${ml.toFixed(1)} mL drawn`;
-      const ratio = Math.max(0, Math.min(1, ml / 3.0));
-      const shiftX = Math.round(78 - ratio * 66); // 0 mL -> 78px right; 3 mL -> 12px left
+      if (lbl) lbl.textContent = `${ml.toFixed(maxVol >= 20 ? 0 : 1)} mL`;
+      const ratio = Math.max(0, Math.min(1, ml / maxVol));
+      const shiftX = Math.round(78 - ratio * 66);
       const fluidX = 108 + shiftX;
       const fluidW = Math.max(0, 188 - fluidX);
       const plunger = document.getElementById("svgPlungerGroup");
@@ -3307,6 +3719,53 @@ function formatRouteCode(routeCode, contextText = "") {
       }
     }
 
+    function updateProUnitCount(delta, unit, maxVal = 6, step = 1) {
+      const next = Math.max(0, Math.min(maxVal, +((appState.preparedDose || 0) + delta).toFixed(1)));
+      appState.preparedDose = next;
+      appState.preparedUnit = unit;
+      const lbl = document.getElementById("proUnitReadout");
+      if (lbl) lbl.textContent = `${next} ${unit}`;
+      if (unit === "tablets") {
+        const wrap = document.getElementById("proTabletSvgWrap");
+        if (wrap) wrap.innerHTML = renderProTabletSVG(next);
+      }
+    }
+
+    function renderProDosePrepControls(meta) {
+      if (meta.category === "injectable") {
+        return `
+          <div style="margin-top:8px; background:rgba(168,85,247,0.12); border:1px solid #a855f7; border-radius:8px; padding:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <span style="font-size:0.74rem; color:#e9d5ff; font-weight:800;">Step 2: Draw Exact Volume (${meta.maxVol} mL Syringe)</span>
+              <span id="syringeDrawLabel" style="font-size:0.82rem; font-weight:900; color:#38bdf8;">0.0 mL</span>
+            </div>
+            <input type="range" min="0" max="${meta.maxVol}" step="${meta.step}" value="0"
+              oninput="updateSyringePlunger(this.value, ${meta.maxVol})"
+              style="width:100%; accent-color:#a855f7; cursor:pointer;" />
+          </div>
+        `;
+      }
+
+      const step = meta.category === "oral" ? 0.5 : (meta.category === "intranasal" ? 0.5 : 1);
+      const maxVal = meta.category === "oral" ? 6 : (meta.category === "intranasal" ? 2.0 : 6);
+      const labelTitle = meta.category === "oral"
+        ? "Step 2: Count Tablets on Tray"
+        : `Step 2: Prepare Exact ${meta.unit}`;
+
+      return `
+        <div style="margin-top:8px; background:rgba(168,85,247,0.12); border:1px solid #a855f7; border-radius:8px; padding:8px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span style="font-size:0.74rem; color:#e9d5ff; font-weight:800;">${labelTitle}</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button type="button" onclick="updateProUnitCount(-${step}, '${meta.unit}', ${maxVal}, ${step})"
+              style="background:#1e293b; color:#f8fafc; border:1px solid #64748b; border-radius:6px; padding:4px 10px; font-weight:900; cursor:pointer;">−${step}</button>
+            <span id="proUnitReadout" style="min-width:74px; text-align:center; font-size:0.82rem; font-weight:900; color:#fde68a;">0 ${meta.unit}</span>
+            <button type="button" onclick="updateProUnitCount(${step}, '${meta.unit}', ${maxVal}, ${step})"
+              style="background:#7e22ce; color:#ffffff; border:1px solid #c084fc; border-radius:6px; padding:4px 10px; font-weight:900; cursor:pointer;">+${step}</button>
+          </div>
+        </div>
+      `;
+    }
+
     function pickUpSupplyTool(formId) {
       if (typeof selectSupplyItem === "function") {
         selectSupplyItem(formId);
@@ -3314,10 +3773,14 @@ function formatRouteCode(routeCode, contextText = "") {
         appState.selectedTrayForm = formId;
       }
 
+      const isPro = Boolean(appState.pro3dMode && typeof isUniversityProMember === "function" && isUniversityProMember());
       const itemObj = (typeof supplyTrayItems !== "undefined" && Array.isArray(supplyTrayItems))
         ? supplyTrayItems.find(i => i.id === formId)
         : null;
-      const meta = getEquipmentVisualMeta(formId, itemObj ? itemObj.label : formId);
+      const meta = getEquipmentVisualMeta(formId, itemObj ? itemObj.label : formId, isPro);
+
+      appState.preparedDose = 0;
+      appState.preparedUnit = meta.unit;
 
       const grid = document.getElementById("supplyTrayGrid");
       const bench = document.getElementById("activeEquipmentBench");
@@ -3327,10 +3790,10 @@ function formatRouteCode(routeCode, contextText = "") {
       if (bench) {
         bench.style.display = "block";
         bench.innerHTML = `
-          <div style="background:#0f172a; border:1.5px solid #38bdf8; border-radius:10px; padding:10px; margin-top:6px;">
+          <div style="background:#0f172a; border:1.5px solid ${isPro ? "#a855f7" : "#38bdf8"}; border-radius:10px; padding:10px; margin-top:6px;">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
               <div>
-                <div style="font-size:0.7rem; font-weight:800; color:#38bdf8; text-transform:uppercase; letter-spacing:0.4px;">✋ In Hand • ${meta.badge}</div>
+                <div style="font-size:0.7rem; font-weight:800; color:${isPro ? "#c084fc" : "#38bdf8"}; text-transform:uppercase; letter-spacing:0.4px;">✋ In Hand • ${meta.badge}</div>
                 <div style="font-size:0.9rem; font-weight:800; color:#f8fafc;">${meta.title}</div>
               </div>
               <button type="button" onclick="putBackSupplyTool()"
@@ -3341,27 +3804,24 @@ function formatRouteCode(routeCode, contextText = "") {
             <div style="background:rgba(30,41,59,0.7); border-radius:8px; padding:6px; text-align:center;">
               ${meta.svg}
             </div>
-            ${meta.hasPlunger ? `
-              <div style="margin-top:8px; display:flex; align-items:center; gap:8px;">
-                <span style="font-size:0.74rem; color:#cbd5e1; font-weight:700;">Draw Plunger:</span>
-                <input type="range" min="0.2" max="3.0" step="0.1" value="1.5" oninput="updateSyringePlunger(this.value)" style="flex:1; accent-color:#38bdf8; cursor:pointer;" />
-                <span id="syringeDrawLabel" style="font-size:0.75rem; font-weight:800; color:#38bdf8; min-width:74px; text-align:right;">1.5 mL drawn</span>
-              </div>
-            ` : ""}
+            ${isPro ? renderProDosePrepControls(meta) : ""}
             <div style="margin-top:7px; font-size:0.75rem; color:#fde68a; line-height:1.4;">
               💡 ${meta.hint}
             </div>
           </div>
         `;
-        if (meta.hasPlunger) updateSyringePlunger(1.5);
       }
       if (status) {
-        status.innerHTML = `✅ Holding <strong>${meta.title}</strong> — click the matching 3D anatomical pin on the patient (or click <strong>Put Back on Tray</strong> to swap tools).`;
+        status.innerHTML = isPro
+          ? `✅ Holding <strong>${meta.title}</strong> — measure your exact dose above, then click the 3D landmark (or click <strong>Put Back on Tray</strong> to swap).`
+          : `✅ Holding <strong>${meta.title}</strong> — click the matching 3D anatomical pin on the patient (or click <strong>Put Back on Tray</strong> to swap).`;
       }
     }
 
     function putBackSupplyTool() {
       appState.selectedTrayForm = null;
+      appState.preparedDose = 0;
+      appState.preparedUnit = "";
       document.querySelectorAll(".tray-item").forEach(btn => btn.classList.remove("active", "selected"));
       const grid = document.getElementById("supplyTrayGrid");
       const bench = document.getElementById("activeEquipmentBench");
@@ -3487,15 +3947,19 @@ if (mode === "picker") {
             <div style="background:rgba(245,158,11,0.14); border-left:3px solid #f59e0b; padding:10px; border-radius:6px; font-size:0.88rem;">
               ${med.scenario}
             </div>
-            <div class="contra-alert">
+            <div class="contra-alert"
               <strong>⚠️ Board-Prep Contraindication &amp; Safety Note:</strong> ${med.contraindicationSummary}
             </div>
             ${renderReferenceBox(medRef)}
           </div>
 
  <!-- STEP 2: INTERACTIVE SUPPLY TRAY & VISUAL EQUIPMENT WORKBENCH -->
-          <div class="supply-tray">
-            <div class="tray-title"><span>Step 1: Pick Up Instrument</span><span>Step 2: Administer on 3D Model</span></div>
+        <div class="supply-tray">
+            ${renderPro3DModeHeader()}
+            <div class="tray-title">
+              <span>${appState.pro3dMode ? "Step 1: Pick Up & Measure Dose" : "Step 1: Pick Up Instrument"}</span>
+              <span>${appState.pro3dMode ? "Step 3: Click 3D Landmark" : "Step 2: Administer on 3D Model"}</span>
+            </div>
             <div class="tray-grid" id="supplyTrayGrid">
               ${supplyTrayItems.map(item => `
                 <button class="tray-item" data-form="${item.id}" onclick="pickUpSupplyTool('${item.id}')">
@@ -3505,7 +3969,9 @@ if (mode === "picker") {
             </div>
             <div id="activeEquipmentBench" style="display:none;"></div>
             <div id="selectedSupplyStatus" style="margin-top:8px; font-size:0.78rem; color: #fbbf24; font-weight:700;">
-              Pick up a tablet, syringe, or applicator above to inspect it in your hand—or put it back to swap tools before clicking the 3D ${data.label}.
+              ${appState.pro3dMode
+                ? `Pick up the matching instrument, measure the exact clinical order above, then click the 3D ${data.label}.`
+                : `Pick up a tablet, syringe, or applicator above to inspect it in your hand—or put it back to swap tools before clicking the 3D ${data.label}.`}
             </div>
           </div>
 
@@ -3711,12 +4177,12 @@ if (mode === "picker") {
       URL.revokeObjectURL(url);
     }
 
-    // Handle automatic plan unlock when Stripe redirects back with ?payment=success&plan=...
+// Handle automatic plan unlock when Stripe redirects back with ?payment=success&plan=...
     (function handleStripeReturn() {
       const params = new URLSearchParams(window.location.search);
       if (params.get("payment") === "success") {
         const purchasedPlan = params.get("plan");
-        const validPlans = ["monthly", "90day", "yearly", "lifetime"];
+        const validPlans = ["monthly", "90day", "yearly", "lifetime", "university", "university_pro", "pro_monthly", "pro_yearly", "pro_lifetime"];
         if (validPlans.includes(purchasedPlan)) {
           const current = JSON.parse(localStorage.getItem("vetdose3d_user") || "null") || {
             name: "VetDose Pro Student",
@@ -3726,7 +4192,7 @@ if (mode === "picker") {
           current.plan = purchasedPlan;
           saveUserAccount(current);
           window.history.replaceState({}, document.title, window.location.pathname);
-          alert("Payment confirmed! Your VetDose 3D " + purchasedPlan.toUpperCase() + " membership is now unlocked across all 7 species.");
+          alert("Payment confirmed! Your VetDose 3D " + purchasedPlan.replace(/_/g, " ").toUpperCase() + " membership is now unlocked across all 7 species.");
         }
       }
     })();
