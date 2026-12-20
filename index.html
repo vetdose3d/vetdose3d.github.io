@@ -8887,51 +8887,159 @@ if ((activeLabTabOverride === "pro_tray" || activeLabTabOverride === "math" || a
       }
 
 function setupProStudyTabs() {
+        if (!document.getElementById("vdTwoRowTabsCss")) {
+          const st = document.createElement("style");
+          st.id = "vdTwoRowTabsCss";
+          st.textContent = `
+            .vd-two-row-tabbar {
+              display: flex !important;
+              flex-direction: column !important;
+              align-items: stretch !important;
+              gap: 8px !important;
+              width: 100%;
+            }
+            .vd-tab-row {
+              display: flex;
+              flex-wrap: wrap;
+              align-items: center;
+              gap: 6px;
+            }
+            .vd-tab-row-pro {
+              padding-top: 7px;
+              border-top: 1px dashed rgba(234, 179, 8, 0.4);
+            }
+            .vd-pro-row-label {
+              display: inline-flex;
+              align-items: center;
+              gap: 5px;
+              background: linear-gradient(135deg, #ca8a04, #facc15);
+              color: #0f172a;
+              font-size: 0.72rem;
+              font-weight: 900;
+              letter-spacing: 0.5px;
+              text-transform: uppercase;
+              padding: 5px 11px;
+              border-radius: 999px;
+              pointer-events: none;
+              user-select: none;
+              white-space: nowrap;
+              margin-right: 4px;
+            }
+          `;
+          document.head.appendChild(st);
+        }
+
         const labView = document.getElementById("view-lab");
         if (!labView) return;
         const tabs = Array.from(labView.querySelectorAll(".lab-tab"));
         if (!tabs.length) return;
 
-        const trayTab =
-          tabs.find(t => /tray/i.test(t.getAttribute("data-tab") || "") || /study\s*tray/i.test(t.textContent || "")) ||
-          tabs.find(t => /dosing|workbench/i.test(t.getAttribute("data-tab") || ""));
+        const tabBar = labView.querySelector(".vd-two-row-tabbar") || tabs[0].parentElement;
+        if (!tabBar) return;
+        tabBar.classList.add("vd-two-row-tabbar");
 
-        if (trayTab && trayTab.textContent.trim() !== "★ Pro Study Tray & 3D") {
-          trayTab.textContent = "★ Pro Study Tray & 3D";
-        }
+        tabs.forEach(t => {
+          if (!t.dataset.vdOrigMeta) {
+            const dt = (t.getAttribute("data-tab") || "").toLowerCase();
+            const oc = (t.getAttribute("onclick") || "").toLowerCase();
+            const cls = (t.className || "").toLowerCase();
+            const txt = (t.textContent || "").toLowerCase();
+            t.dataset.vdOrigMeta = dt + " | " + oc + " | " + cls + " | " + txt;
+          }
+        });
 
-        let guidesTab = tabs.find(t =>
-          t !== trayTab &&
-          (t.getAttribute("data-tab") === "guides" || /study\s*guides?/i.test(t.textContent || ""))
-        );
+        const claimed = new Set();
+        const pick = (fn) => {
+          const found = tabs.find(t => !claimed.has(t) && fn(t, t.dataset.vdOrigMeta || ""));
+          if (found) claimed.add(found);
+          return found || null;
+        };
 
+        /* Line 2: University Pro Tabs */
+        const proTrayTab =
+          pick((t, m) => /pro[_-]?tray|pro[_-]?study|pro[_-]?guide|protray/.test(m)) ||
+          pick((t, m) => /\bpro\b|gold|univ/.test(m) && /tray|guide/.test(m)) ||
+          pick((t, m) => /tray/.test(m) && tabs.some(o => o !== t && /study|3d|route|admin|landmark/.test(o.dataset.vdOrigMeta || "")));
+
+        const doseMathTab = pick((t, m) => /dose[_-]?math|dosing|math|calc|workbench/.test(m));
+        const boardExamTab = pick((t, m) => /board|exam|navle|naplex/.test(m));
+        const rxSigTab = pick((t, m) => /\brx\b|rx[_-]|sig|label/.test(m));
+        const erCartTab = pick((t, m) => /(^|[^a-z])er([^a-z]|$)|er[_-]?cart|crash|antidote|triage/.test(m));
+
+        /* Line 1: Core Tabs */
+        let guidesTab = pick((t, m) => t.getAttribute("data-tab") === "guides" || /['"]guides['"]|study\s*guide/.test(m));
         if (!guidesTab) {
           guidesTab = document.createElement("button");
           guidesTab.type = "button";
-          guidesTab.className = trayTab
-            ? trayTab.className.replace(/\bactive\b/g, "").trim()
-            : "lab-tab";
+          guidesTab.className = "lab-tab";
           guidesTab.setAttribute("data-tab", "guides");
           guidesTab.setAttribute("onclick", "setLabMode('guides', this)");
+          guidesTab.dataset.vdOrigMeta = "guides | setlabmode('guides', this) | lab-tab | study guides";
+          claimed.add(guidesTab);
         } else {
-          if (guidesTab.getAttribute("data-tab") !== "guides") {
-            guidesTab.setAttribute("data-tab", "guides");
-          }
+          guidesTab.setAttribute("data-tab", "guides");
           guidesTab.setAttribute("onclick", "setLabMode('guides', this)");
         }
 
-        if (guidesTab.textContent.trim() !== "📘 Pro Study Guides") {
-          guidesTab.textContent = "📘 Pro Study Guides";
-        }
-        guidesTab.style.display = "";
+        const chooseMedsTab = pick((t, m) => /choose|med|count|deck|custom|select|picker/.test(m));
+        const contraTab = pick((t, m) => /contra/.test(m));
+        const interTab = pick((t, m) => /inter/.test(m));
+        const compareTab = pick((t, m) => /compare|contrast|scc|species/.test(m));
+        const studyTray3dTab =
+          pick((t, m) => /3d|tray|study|route|admin|landmark|explore|learn/.test(m)) ||
+          pick(() => true);
 
-        if (trayTab) {
-          if (trayTab.nextElementSibling !== guidesTab) {
-            trayTab.insertAdjacentElement("afterend", guidesTab);
-          }
-        } else if (!guidesTab.parentNode) {
-          tabs[tabs.length - 1].insertAdjacentElement("afterend", guidesTab);
+        /* Apply Exact Tab Labels */
+        const rename = (el, label) => {
+          if (!el) return;
+          if (el.textContent.trim() !== label) el.textContent = label;
+          el.style.display = "";
+        };
+
+        rename(studyTray3dTab, "Study Tray & 3D");
+        rename(guidesTab, "Study Guides");
+        rename(chooseMedsTab, "Choose Medications and Count");
+        rename(contraTab, "Contraindications");
+        rename(interTab, "Interactions");
+        rename(compareTab, "Species Compare and Contrast");
+
+        rename(proTrayTab, "Pro Study Tray & Guide");
+        rename(doseMathTab, "Dose Math");
+        rename(boardExamTab, "Board Exam Simulator");
+        rename(rxSigTab, "Rx & Sig Lab");
+        rename(erCartTab, "ER Crash-Cart");
+
+        /* Build / Reuse Row 1 and Row 2 */
+        let row1 = tabBar.querySelector(".vd-tab-row-core");
+        if (!row1) {
+          row1 = document.createElement("div");
+          row1.className = "vd-tab-row vd-tab-row-core";
+          tabBar.appendChild(row1);
         }
+
+        let row2 = tabBar.querySelector(".vd-tab-row-pro");
+        if (!row2) {
+          row2 = document.createElement("div");
+          row2.className = "vd-tab-row vd-tab-row-pro";
+          tabBar.appendChild(row2);
+        }
+
+        let proLabel = row2.querySelector(".vd-pro-row-label");
+        if (!proLabel) {
+          proLabel = document.createElement("span");
+          proLabel.className = "vd-pro-row-label";
+          proLabel.textContent = "★ University Pro";
+        }
+
+        const leftoverCore = tabs.filter(t => !claimed.has(t) && !/\bpro\b|pro[_-]|gold|univ/.test(t.dataset.vdOrigMeta || ""));
+        const leftoverPro = tabs.filter(t => !claimed.has(t) && /\bpro\b|pro[_-]|gold|univ/.test(t.dataset.vdOrigMeta || ""));
+
+        const line1Order = [studyTray3dTab, guidesTab, chooseMedsTab, contraTab, interTab, compareTab, ...leftoverCore].filter(Boolean);
+        const line2Order = [proTrayTab, doseMathTab, boardExamTab, rxSigTab, erCartTab, ...leftoverPro].filter(Boolean);
+
+        line1Order.forEach(btn => row1.appendChild(btn));
+        row2.appendChild(proLabel);
+        line2Order.forEach(btn => row2.appendChild(btn));
       }
 
       if (prevSetLabMode) {
