@@ -8886,11 +8886,67 @@ if ((activeLabTabOverride === "pro_tray" || activeLabTabOverride === "math" || a
         };
       }
 
+function setupProStudyTabs() {
+        const labView = document.getElementById("view-lab");
+        if (!labView) return;
+        const tabs = Array.from(labView.querySelectorAll(".lab-tab"));
+        if (!tabs.length) return;
+
+        const trayTab =
+          tabs.find(t => /tray/i.test(t.getAttribute("data-tab") || "") || /study\s*tray/i.test(t.textContent || "")) ||
+          tabs.find(t => /dosing|workbench/i.test(t.getAttribute("data-tab") || ""));
+
+        if (trayTab && trayTab.textContent.trim() !== "★ Pro Study Tray & 3D") {
+          trayTab.textContent = "★ Pro Study Tray & 3D";
+        }
+
+        let guidesTab = tabs.find(t =>
+          t !== trayTab &&
+          (t.getAttribute("data-tab") === "guides" || /study\s*guides?/i.test(t.textContent || ""))
+        );
+
+        if (!guidesTab) {
+          guidesTab = document.createElement("button");
+          guidesTab.type = "button";
+          guidesTab.className = trayTab
+            ? trayTab.className.replace(/\bactive\b/g, "").trim()
+            : "lab-tab";
+          guidesTab.setAttribute("data-tab", "guides");
+          guidesTab.setAttribute("onclick", "setLabMode('guides', this)");
+        } else {
+          if (guidesTab.getAttribute("data-tab") !== "guides") {
+            guidesTab.setAttribute("data-tab", "guides");
+          }
+          guidesTab.setAttribute("onclick", "setLabMode('guides', this)");
+        }
+
+        if (guidesTab.textContent.trim() !== "📘 Pro Study Guides") {
+          guidesTab.textContent = "📘 Pro Study Guides";
+        }
+        guidesTab.style.display = "";
+
+        if (trayTab) {
+          if (trayTab.nextElementSibling !== guidesTab) {
+            trayTab.insertAdjacentElement("afterend", guidesTab);
+          }
+        } else if (!guidesTab.parentNode) {
+          tabs[tabs.length - 1].insertAdjacentElement("afterend", guidesTab);
+        }
+      }
+
       if (prevSetLabMode) {
         window.setLabMode = function(mode, btn) {
+          setupProStudyTabs();
           onGuidesTab = (mode === "guides");
+          const labView = document.getElementById("view-lab");
+
           if (onGuidesTab) {
-            prevSetLabMode("guides", btn);
+            try { prevSetLabMode("guides", btn); } catch (e) {}
+            if (labView) {
+              labView.querySelectorAll(".lab-tab").forEach(t => t.classList.remove("active"));
+              const activeGuidesBtn = btn || labView.querySelector('.lab-tab[data-tab="guides"]');
+              if (activeGuidesBtn) activeGuidesBtn.classList.add("active");
+            }
             const instr = document.getElementById("viewerInstruction");
             if (instr) {
               instr.textContent = "VetDose 3D Study Guide Studio • Preview, print to PDF, or download full-color clinical study handouts.";
@@ -8899,7 +8955,13 @@ if ((activeLabTabOverride === "pro_tray" || activeLabTabOverride === "math" || a
             removeRepetitiveLabStudyGuideBtn();
             return;
           }
+
+          if (labView) {
+            const gTab = labView.querySelector('.lab-tab[data-tab="guides"]');
+            if (gTab) gTab.classList.remove("active");
+          }
           prevSetLabMode(mode, btn);
+          setupProStudyTabs();
           removeRepetitiveLabStudyGuideBtn();
         };
       }
@@ -8921,7 +8983,11 @@ if ((activeLabTabOverride === "pro_tray" || activeLabTabOverride === "math" || a
         const obs = new MutationObserver(() => removeRepetitiveLabStudyGuideBtn());
         obs.observe(labView, { childList: true, subtree: true });
       }
-      setTimeout(removeRepetitiveLabStudyGuideBtn, 150);
+      setupProStudyTabs();
+      setTimeout(() => {
+        setupProStudyTabs();
+        removeRepetitiveLabStudyGuideBtn();
+      }, 150);
     })();
 
     if (typeof renderAuthHeader === "function") renderAuthHeader();
