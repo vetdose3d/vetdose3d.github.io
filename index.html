@@ -7968,6 +7968,33 @@ if ((activeLabTabOverride === "pro_tray" || activeLabTabOverride === "math" || a
         </div>
       `;
     }
+// Remove repetitive green Study Guide button in 3D Study Lab
+    function removeRepetitiveLabStudyGuideBtn() {
+      const labView = document.getElementById("view-lab");
+      if (!labView) return;
+      const onGuidesTab = Boolean(labView.querySelector('.lab-tab[data-tab="guides"].active'));
+
+      labView.querySelectorAll("button, a").forEach(el => {
+        if (el.classList.contains("lab-tab")) return;
+        if (el.closest("#proTrayGuidePanel") || el.closest("#vdStyledGuidesRoot")) return;
+
+        const text = (el.textContent || "").toLowerCase();
+        if (!text.includes("study guide")) return;
+
+        const insideSidebar = Boolean(el.closest("#labSidebar"));
+        if ((!insideSidebar || !onGuidesTab) && el.style.display !== "none") {
+          el.style.display = "none";
+        }
+      });
+    }
+
+    (function watchLabForRepetitiveGuideBtn() {
+      const labView = document.getElementById("view-lab");
+      if (!labView) return;
+      removeRepetitiveLabStudyGuideBtn();
+      const observer = new MutationObserver(() => removeRepetitiveLabStudyGuideBtn());
+      observer.observe(labView, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    })();
 
     // Initialize UI
     renderAuthHeader();
