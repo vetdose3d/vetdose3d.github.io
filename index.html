@@ -919,7 +919,47 @@
       padding: 5px 7px;
       color: #cbd5e1;
     }
-    .sig-cheat-item strong { color: #fde047; font-family: ui-monospace, monospace; }
+.sig-cheat-item strong { color: #fde047; font-family: ui-monospace, monospace; }
+    .er-triage-banner {
+      background: linear-gradient(135deg, #450a0a 0%, #1e1b2e 65%, #291f07 100%);
+      border: 1.5px solid #ef4444;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .er-vitals-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    @media (max-width: 500px) { .er-vitals-grid { grid-template-columns: 1fr; } }
+    .er-vital-chip {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-size: 0.74rem;
+      color: #fecaca;
+      text-align: center;
+    }
+    .er-vital-chip strong {
+      display: block;
+      color: #ffffff;
+      font-size: 0.78rem;
+    }
+    .er-stage-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+    .er-stage-1 { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid #ef4444; }
+    .er-stage-2 { background: rgba(234, 179, 8, 0.22); color: #fde047; border: 1px solid #eab308; }
     .lab-tab {
       background: #1e293b;
       color: #e2e8f0;
@@ -1588,7 +1628,7 @@
                 </li>
                 <li>
                   <span>⭐</span>
-                  <div><strong>Upcoming Pro Clinical Suite</strong><br>Timed Board Exam Simulator, Rx/Sig Lab, ER Crash-Cart &amp; OSCE Transcripts.</div>
+                  <div><strong>Complete Pro Clinical Suite (Live)</strong><br>Timed Board Exam Simulator &amp; Transcripts, Rx &amp; Sig Label Lab, and ER Crash-Cart &amp; Antidote Drill.</div>
                 </li>
                 <li>
                   <span>⭐</span>
@@ -1711,6 +1751,7 @@
           <button class="lab-tab pro-tab" data-tab="math" onclick="setLabMode('math', this)">★ 🧮 Dose Math</button>
           <button class="lab-tab pro-tab" data-tab="board_exam" onclick="setLabMode('board_exam', this)">★ ⏱️ Board Exam Simulator</button>
           <button class="lab-tab pro-tab" data-tab="rx_lab" onclick="setLabMode('rx_lab', this)">★ 🏷️ Rx &amp; Sig Lab</button>
+          <button class="lab-tab pro-tab" data-tab="er_cart" onclick="setLabMode('er_cart', this)">★ 🚨 ER Crash-Cart</button>
         </div>
       </div>
 
@@ -5749,6 +5790,21 @@ if (mode === "picker") {
             return;
           }
 
+if (mode === "er_cart") {
+            if (!isUniversityProMember()) {
+              promptUpgradeForLockedFeature("University Pro ER Crash-Cart & Antidote Drill", true);
+              return;
+            }
+            activeLabTabOverride = "er_cart";
+            highlightLabTab("er_cart");
+            const instr = document.getElementById("viewerInstruction");
+            if (instr) {
+              instr.textContent = "University Pro ER Crash-Cart & Antidote Drill • Rapid toxicology, RECOVER CPR, and emergency mL verification (Study Only).";
+            }
+            renderErCrashCartDrill();
+            return;
+          }
+
           if (mode === "rx_lab") {
             if (!isUniversityProMember()) {
               promptUpgradeForLockedFeature("University Pro Rx & Sig Label Verification Lab", true);
@@ -5816,7 +5872,7 @@ if (mode === "picker") {
 
       if (origRenderLabSidebar) {
         window.renderLabSidebar = function() {
-          if ((activeLabTabOverride === "pro_tray" || activeLabTabOverride === "math" || activeLabTabOverride === "board_exam" || activeLabTabOverride === "rx_lab") && !isUniversityProMember()) {
+if ((activeLabTabOverride === "pro_tray" || activeLabTabOverride === "math" || activeLabTabOverride === "board_exam" || activeLabTabOverride === "rx_lab" || activeLabTabOverride === "er_cart") && !isUniversityProMember()) {
             activeLabTabOverride = "tray";
             if (typeof appState !== "undefined") {
               appState.pro3dMode = false;
@@ -5824,6 +5880,11 @@ if (mode === "picker") {
             }
             highlightLabTab("tray");
             origRenderLabSidebar();
+            return;
+          }
+          if (activeLabTabOverride === "er_cart") {
+            highlightLabTab("er_cart");
+            renderErCrashCartDrill();
             return;
           }
           if (activeLabTabOverride === "rx_lab") {
@@ -7285,6 +7346,623 @@ if (mode === "picker") {
             <button class="deck-btn" onclick="stepRxSig(-1)">← Previous Sig</button>
             <button class="btn-primary" style="background:#0284c7; padding:8px 14px; font-size:0.84rem;" onclick="stepRxSig(1)">
               ${rxLabState.sigAnswered ? "Next Sig →" : "Skip Sig →"}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+/* ============================================================================
+       UNIVERSITY PRO: ER CRASH-CART & ANTIDOTE DRILL ENGINE
+       ============================================================================ */
+    const ER_CRASH_CART_CASES = [
+      {
+        id: "er-01",
+        category: "toxicology",
+        tag: "TOXICOLOGY • FELINE",
+        species: "🐱 Feline (Cat)",
+        patient: "Olive (DSH Cat, 4.0 kg)",
+        vitals: ["MM: Chocolate-Brown", "HR: 210 bpm", "Signs: Facial Edema"],
+        presentation: "Owner gave one 500 mg extra-strength Acetaminophen tablet 3 hours ago for limping. Cat is dyspneic with muddy brown gums (methemoglobinemia).",
+        step1Prompt: "Stage 1 — Pull the primary glutathione-replenishing antidote from the Crash Cart:",
+        step1Options: [
+          "N-Acetylcysteine (NAC) 20% Solution (140 mg/kg loading, then 70 mg/kg q6h)",
+          "Vitamin K1 (Phytonadione)",
+          "Atipamezole",
+          "Naloxone"
+        ],
+        step1Correct: 0,
+        step1Explain: "Cats lack functional UGT1A6/1A9 glucuronidation, generating toxic NAPQI and methemoglobinemia. NAC replenishes hepatic glutathione and directly binds NAPQI.",
+        step2Prompt: "Stage 2 — Rapid Draw Check: Calculate the 140 mg/kg NAC loading volume for this 4.0 kg cat using 20% NAC (200 mg/mL) before diluting to ≤5% for slow IV infusion:",
+        step2Options: [
+          "2.8 mL (560 mg ÷ 200 mg/mL; dilute 1:4 in 5% dextrose/saline before slow IV)",
+          "0.28 mL (56 mg ÷ 200 mg/mL)",
+          "14.0 mL undiluted rapid IV push",
+          "5.6 mL intramuscularly"
+        ],
+        step2Correct: 0,
+        stabilizationPearl: "Adjuncts: Give Vitamin C (ascorbic acid) or Cimetidine as supportive therapy, minimize stress, provide O2, and consider blood transfusion if severe Heinz body anemia develops.",
+        ref: "ASPCA Animal Poison Control • Plumb's (10th Ed.)"
+      },
+      {
+        id: "er-02",
+        category: "cpr",
+        tag: "RECOVER CPR • CANINE",
+        species: "🐶 Canine (Dog)",
+        patient: "Diesel (Boxer, 20.0 kg)",
+        vitals: ["ECG: Asystole", "Pulse: Absent", "BLS: 100–120/min"],
+        presentation: "Cardiopulmonary arrest (CPA) confirmed during anesthesia recovery. Chest compressions (100–120/min) and intubation (10 breaths/min) are underway. First rhythm check shows asystole.",
+        step1Prompt: "Stage 1 — Per RECOVER CPR guidelines, select the first-line vasopressor for asystole / PEA:",
+        step1Options: [
+          "Low-Dose Epinephrine (0.01 mg/kg IV/IO every other 2-min BLS cycle)",
+          "Lidocaine 2% (2 mg/kg IV bolus)",
+          "Furosemide (2 mg/kg IV)",
+          "Dexamethasone SP IV"
+        ],
+        step1Correct: 0,
+        step1Explain: "RECOVER recommends low-dose Epinephrine (0.01 mg/kg IV/IO) every 3–5 minutes (every other 2-min cycle) to maximize alpha-1 vasoconstriction and coronary/cerebral perfusion pressure.",
+        step2Prompt: "Stage 2 — Rapid Draw Check: Using standard 1:1,000 Epinephrine (1 mg/mL), what exact volume delivers 0.01 mg/kg IV for this 20 kg dog?",
+        step2Options: [
+          "0.20 mL (20 kg × 0.01 mg/kg = 0.2 mg ÷ 1 mg/mL)",
+          "2.0 mL (high-dose — reserve only after prolonged CPR if low-dose fails)",
+          "0.02 mL",
+          "4.0 mL"
+        ],
+        step2Correct: 0,
+        stabilizationPearl: "High-dose Epinephrine (0.1 mg/kg) is no longer first-line in RECOVER CPR due to post-ROSC myocardial ischemia; flush every IV crash drug with 0.9% NaCl.",
+        ref: "RECOVER 2024 Veterinary CPR Guidelines"
+      },
+      {
+        id: "er-03",
+        category: "toxicology",
+        tag: "TOXICOLOGY • FELINE",
+        species: "🐱 Feline (Cat)",
+        patient: "Nala (Tabby Cat, 4.5 kg)",
+        vitals: ["Temp: 104.8°F", "Neuro: Tremors", "Skin: Oily Spot-On"],
+        presentation: "Owner accidentally applied a canine 45% Permethrin flea spot-on 4 hours ago. Cat exhibits severe generalized muscle fasciculations, ptyalism, and hyperthermia.",
+        step1Prompt: "Stage 1 — Pull the first-line injectable muscle relaxant to halt permethrin-induced tremors:",
+        step1Options: [
+          "Methocarbamol (55–220 mg/kg slow IV to effect; max 330 mg/kg/day)",
+          "Atropine (0.2 mg/kg IV)",
+          "Flumazenil",
+          "Protamine Sulfate"
+        ],
+        step1Correct: 0,
+        step1Explain: "Methocarbamol is the drug of choice for pyrethroid/permethrin tremors in cats. Once stabilized, bathe with warm water and mild dish detergent; use 20% IV Lipid Emulsion (ILE) for refractory cases.",
+        step2Prompt: "Stage 2 — Rapid Draw Check: Calculate the initial 55 mg/kg slow IV volume of Methocarbamol (100 mg/mL stock) for this 4.5 kg cat:",
+        step2Options: [
+          "2.48 mL (~2.5 mL slow IV to effect; 4.5 kg × 55 mg/kg = 247.5 mg)",
+          "0.25 mL IV",
+          "12.5 mL IV",
+          "24.8 mL SQ"
+        ],
+        step2Correct: 0,
+        stabilizationPearl: "Avoid aggressive cold-water bathing (risk of rapid hypothermia in wet cats). Monitor body temperature closely as tremors subside.",
+        ref: "ASPCA Animal Poison Control • Plumb's (10th Ed.)"
+      },
+      {
+        id: "er-04",
+        category: "reversal",
+        tag: "REVERSAL • BOVINE",
+        species: "🐄 Bovine (Cow)",
+        patient: "Cow #208 (Angus Cow, 500 kg)",
+        vitals: ["Posture: Lateral", "HR: 36 bpm", "Rumen: Tympany"],
+        presentation: "Accidentally received an equine-sized Xylazine dose. Cow collapsed into lateral recumbency with severe bradycardia, bradypnea, and developing ruminal bloat.",
+        step1Prompt: "Stage 1 — Pull the alpha-2 adrenergic antagonist used to reverse Xylazine in cattle:",
+        step1Options: [
+          "Tolazoline (2–4 mg/kg slow IV; or extralabel Atipamezole/Yohimbine with FARAD WDI)",
+          "Naloxone",
+          "Vitamin K1",
+          "Fomepizole"
+        ],
+        step1Correct: 0,
+        step1Explain: "Ruminants are ~10x more sensitive to Xylazine than horses. Tolazoline reverses alpha-2 sedation, bradycardia, and ruminal stasis (place cow in sternal recumbency immediately to prevent bloat/aspiration).",
+        step2Prompt: "Stage 2 — Rapid Draw Check: Calculate a 2 mg/kg slow IV dose of Tolazoline (100 mg/mL) for this 500 kg cow:",
+        step2Options: [
+          "10.0 mL given SLOWLY IV (500 kg × 2 mg/kg = 1,000 mg ÷ 100 mg/mL)",
+          "1.0 mL rapid IV push",
+          "50.0 mL IM in the rump",
+          "0.5 mL SQ"
+        ],
+        step2Correct: 0,
+        stabilizationPearl: "WARNING: Never slam Tolazoline rapidly IV—can cause severe hypotension, tachycardia, or cardiac arrest. Contact FARAD for meat/milk withdrawal intervals after extralabel reversal.",
+        ref: "FARAD • Plumb's Veterinary Drug Handbook — Tolazoline"
+      },
+      {
+        id: "er-05",
+        category: "acute",
+        tag: "CRITICAL CARE • FELINE",
+        species: "🐱 Feline (Cat)",
+        patient: "Simba (Male Neutered Cat, 5.0 kg)",
+        vitals: ["K+: 9.1 mEq/L", "HR: 78 bpm", "ECG: No P Waves"],
+        presentation: "Blocked male cat (urethral obstruction) arrives moribund with bradycardia, absent P waves, tall tented T waves, and widened QRS complexes.",
+        step1Prompt: "Stage 1 — Pull the immediate cardioprotective drug to stabilize the myocardium within 1–2 minutes:",
+        step1Options: [
+          "10% Calcium Gluconate (0.5–1.5 mL/kg slow IV over 10–15 min with ECG monitoring)",
+          "Potassium Chloride (KCl) IV bolus",
+          "Epinephrine 1:1,000 IM",
+          "Midazolam IV"
+        ],
+        step1Correct: 0,
+        step1Explain: "Calcium Gluconate immediately raises the myocardial threshold potential to prevent ventricular fibrillation (lasts 20–30 min). It does NOT lower serum potassium—follow with IV fluids, regular insulin + dextrose, and relieve obstruction.",
+        step2Prompt: "Stage 2 — Rapid Draw Check: At 1.0 mL/kg of 10% Calcium Gluconate for this 5.0 kg cat, what is the correct slow IV volume and safety rule?",
+        step2Options: [
+          "5.0 mL given SLOWLY IV over 10–15 min; stop/slow if bradycardia or QT shortening worsens on ECG",
+          "5.0 mL given as a 5-second rapid IV push",
+          "0.5 mL given subcutaneously",
+          "25.0 mL IV bolus"
+        ],
+        step2Correct: 0,
+        stabilizationPearl: "Pair Calcium Gluconate with Regular Insulin (0.25–0.5 U/kg IV) + Dextrose (2 g per unit insulin) to shift K+ intracellularly while preparing to unblock the urethra.",
+        ref: "ACVECC / Merck Veterinary Manual — Feline Urethral Obstruction"
+      },
+      {
+        id: "er-06",
+        category: "toxicology",
+        tag: "TOXICOLOGY • CANINE",
+        species: "🐶 Canine (Dog)",
+        patient: "Cooper (Golden Retriever, 25.0 kg)",
+        vitals: ["PT: >60 sec", "MM: Pale", "Thorax: Muffled"],
+        presentation: "Ate second-generation anticoagulant rodenticide (brodifacoum) 4 days ago. Presents weak with pale gums, markedly prolonged Prothrombin Time (PT), and pleural effusion.",
+        step1Prompt: "Stage 1 — Select the specific antidote required to restore Vitamin K-dependent clotting factors (II, VII, IX, X):",
+        step1Options: [
+          "Vitamin K1 (Phytonadione) PO (+ Fresh Frozen Plasma if actively hemorrhaging)",
+          "Vitamin K3 (Menadione) IV",
+          "Protamine Sulfate IV",
+          "Calcium EDTA IV"
+        ],
+        step1Correct: 0,
+        step1Explain: "Anticoagulant rodenticides inhibit Vitamin K epoxide reductase. Vitamin K1 restores factor synthesis within 6–12 hours, while Fresh Frozen Plasma provides immediate clotting factors for active bleeding.",
+        step2Prompt: "Stage 2 — Dosing & Route Verification: What is the safest route and typical duration for 2nd-generation brodifacoum toxicity in this 25 kg dog?",
+        step2Options: [
+          "Oral (PO) with a fatty meal at 2.5–5 mg/kg/day (62.5–125 mg/day) for 28–30 days; recheck PT 48–72 hrs after stopping",
+          "Rapid IV bolus for 24 hours only",
+          "Intramuscular injection into the thigh for 3 days",
+          "Single oral dose with no PT recheck needed"
+        ],
+        step2Correct: 0,
+        stabilizationPearl: "AVOID IV Vitamin K1 (high risk of fatal anaphylaxis) and avoid IM injections in coagulopathic patients (massive hematomas). Fatty food markedly increases oral K1 bioavailability.",
+        ref: "ASPCA Poison Control • Plumb's — Phytonadione"
+      },
+      {
+        id: "er-07",
+        category: "toxicology",
+        tag: "TOXICOLOGY • CANINE",
+        species: "🐶 Canine (Dog)",
+        patient: "Buster (Border Collie, 15.0 kg)",
+        vitals: ["Time: 2 hrs post", "Urine: CaOx Crystals", "pH: 7.21"],
+        presentation: "Licked green antifreeze (ethylene glycol) from a garage puddle 2 hours ago. Ataxic with high anion-gap metabolic acidosis and calcium oxalate monohydrate crystalluria.",
+        step1Prompt: "Stage 1 — Pull the preferred competitive alcohol dehydrogenase (ADH) inhibitor for dogs:",
+        step1Options: [
+          "Fomepizole (4-Methylpyrazole / 4-MP) IV",
+          "N-Acetylcysteine (NAC)",
+          "Atropine",
+          "Methocarbamol"
+        ],
+        step1Correct: 0,
+        step1Explain: "Fomepizole blocks alcohol dehydrogenase from converting ethylene glycol into nephrotoxic glycolic and oxalic acids without causing the severe CNS depression of ethanol.",
+        step2Prompt: "Stage 2 — Rapid Draw Check: Calculate the canine 20 mg/kg IV loading dose volume for this 15 kg dog using reconstituted Fomepizole (50 mg/mL):",
+        step2Options: [
+          "6.0 mL slow IV over 15–30 min (15 kg × 20 mg/kg = 300 mg ÷ 50 mg/mL)",
+          "0.6 mL IV",
+          "30.0 mL IV",
+          "1.5 mL IM"
+        ],
+        step2Correct: 0,
+        stabilizationPearl: "Species Trap: Dogs respond well within 8–12 hrs at 20 mg/kg loading; cats require a much higher dose (125 mg/kg IV loading) within 3 hours of ingestion (or 20% ethanol CRI if unavailable).",
+        ref: "Plumb's Veterinary Drug Handbook — Fomepizole"
+      },
+      {
+        id: "er-08",
+        category: "reversal",
+        tag: "REVERSAL • CANINE",
+        species: "🐶 Canine (Dog)",
+        patient: "Daisy (Corgi, 12.0 kg)",
+        vitals: ["RR: 4/min", "SpO2: 84%", "Pupils: Miotic"],
+        presentation: "Severe post-operative opioid respiratory depression and unresponsiveness following accidental high-dose pure mu-opioid administration.",
+        step1Prompt: "Stage 1 — Pull the pure opioid receptor antagonist from the Crash Cart:",
+        step1Options: [
+          "Naloxone (0.01–0.04 mg/kg IV, titrated to restore ventilation)",
+          "Flumazenil",
+          "Atipamezole",
+          "Pralidoxime (2-PAM)"
+        ],
+        step1Correct: 0,
+        step1Explain: "Naloxone competitively displaces opioids from mu, kappa, and delta receptors within 1–2 minutes IV. Titrate slowly to restore breathing without abruptly stripping all analgesia.",
+        step2Prompt: "Stage 2 — Rapid Draw Check: What volume of standard 0.4 mg/mL Naloxone equals a full 0.04 mg/kg reversal dose for this 12 kg dog?",
+        step2Options: [
+          "1.2 mL (12 kg × 0.04 mg/kg = 0.48 mg ÷ 0.4 mg/mL; titrate in 0.3 mL increments)",
+          "0.12 mL",
+          "4.8 mL",
+          "12.0 mL"
+        ],
+        step2Correct: 0,
+        stabilizationPearl: "Watch for renarcotization! Naloxone lasts only 30–60 minutes—shorter than hydromorphone, morphine, or methadone—so monitor respiratory rate closely and redose if needed.",
+        ref: "Plumb's Veterinary Drug Handbook — Naloxone"
+      },
+      {
+        id: "er-09",
+        category: "acute",
+        tag: "ANAPHYLAXIS • CANINE",
+        species: "🐶 Canine (Dog)",
+        patient: "Zeus (German Shepherd, 30.0 kg)",
+        vitals: ["BP: 58/32 mmHg", "HR: 165 bpm", "Skin: Urticaria"],
+        presentation: "10 minutes after multiple bee stings, dog acutely collapses with facial angioedema, generalized hives, vomiting, pale mucous membranes, and distributive shock.",
+        step1Prompt: "Stage 1 — Pull the life-saving first-line drug for anaphylactic shock:",
+        step1Options: [
+          "Epinephrine 1:1,000 (0.01 mg/kg IM or diluted slow IV) + IV crystalloid shock bolus",
+          "Oral Diphenhydramine tablets alone",
+          "Maropitant SQ alone",
+          "Atropine SQ"
+        ],
+        step1Correct: 0,
+        step1Explain: "Epinephrine reverses vasodilation, bronchodilates airways, and stabilizes mast cell degranulation immediately. Antihistamines (diphenhydramine) and steroids are secondary adjuncts—never first-line substitutes in shock.",
+        step2Prompt: "Stage 2 — Rapid Draw Check: Calculate the 0.01 mg/kg IM Epinephrine volume for this 30 kg dog using 1 mg/mL (1:1,000) Epinephrine:",
+        step2Options: [
+          "0.30 mL IM (30 kg × 0.01 mg/kg = 0.3 mg ÷ 1 mg/mL)",
+          "3.0 mL IM",
+          "0.03 mL IM",
+          "6.0 mL IV push"
+        ],
+        step2Correct: 0,
+        stabilizationPearl: "In dogs, the liver/hepatic veins are the primary shock organ in anaphylaxis (look for gallbladder wall halo on FAST ultrasound and elevated ALT).",
+        ref: "Merck Veterinary Manual • ACVECC Anaphylaxis Protocols"
+      },
+      {
+        id: "er-10",
+        category: "acute",
+        tag: "NEURO EMERGENCY • CANINE",
+        species: "🐶 Canine (Dog)",
+        patient: "Milo (Australian Shepherd, 20.0 kg)",
+        vitals: ["Seizure: >6 min", "Temp: 104.2°F", "IV Access: Ready"],
+        presentation: "Active generalized tonic-clonic status epilepticus lasting over 6 minutes. IV catheter is secured and blood glucose is normal (105 mg/dL).",
+        step1Prompt: "Stage 1 — Pull the first-line emergency benzodiazepine to terminate active status epilepticus:",
+        step1Options: [
+          "Midazolam or Diazepam (0.2–0.5 mg/kg IV; or intranasal Midazolam if no IV access)",
+          "Oral Potassium Bromide",
+          "Acepromazine IM",
+          "Flumazenil IV"
+        ],
+        step1Correct: 0,
+        step1Explain: "IV Diazepam or Midazolam enhances GABA-A chloride influx to stop seizures rapidly. If no IV line exists, intranasal Midazolam works faster and more reliably than rectal Diazepam.",
+        step2Prompt: "Stage 2 — Rapid Draw Check: Calculate a 0.5 mg/kg IV dose of Midazolam (5 mg/mL stock) for this 20 kg dog:",
+        step2Options: [
+          "2.0 mL IV (20 kg × 0.5 mg/kg = 10 mg ÷ 5 mg/mL)",
+          "0.2 mL IV",
+          "10.0 mL IV",
+          "5.0 mL IV"
+        ],
+        step2Correct: 0,
+        stabilizationPearl: "Avoid Acepromazine in actively seizing patients (and use caution in MDR1 Aussies). Follow benzodiazepines with a longer-acting load (Levetiracetam or Phenobarbital) to prevent recurrence.",
+        ref: "ACVIM Consensus Statement on Status Epilepticus"
+      },
+      {
+        id: "er-11",
+        category: "toxicology",
+        tag: "CHOLINERGIC • CANINE",
+        species: "🐶 Canine (Dog)",
+        patient: "Scout (Beagle, 10.0 kg)",
+        vitals: ["HR: 54 bpm", "Pupils: Pinpoint", "Lungs: Crackles"],
+        presentation: "Exposed to agricultural organophosphate insecticide. Presenting with classic SLUDDE signs (profuse salivation, lacrimation, urination, diarrhea, dyspnea/bronchorrhea, emesis) and bradycardia.",
+        step1Prompt: "Stage 1 — Pull the primary antimuscarinic antidote to dry lethal bronchial secretions and reverse bradycardia:",
+        step1Options: [
+          "Atropine (0.2 mg/kg; give 1/4 IV and 3/4 IM/SQ; pair with 2-PAM for early nicotinic signs)",
+          "Pilocarpine",
+          "Vitamin K1",
+          "Calcium Gluconate"
+        ],
+        step1Correct: 0,
+        step1Explain: "Organophosphates irreversibly inhibit acetylcholinesterase. High-dose Atropine (10x standard pre-anesthetic dose) blocks muscarinic receptors to clear lethal bronchorrhea; Pralidoxime (2-PAM) reactivates AChE before aging occurs.",
+        step2Prompt: "Stage 2 — Rapid Draw Check: For this 10 kg dog at 0.2 mg/kg using 0.5 mg/mL Atropine, what is the total dose and standard split?",
+        step2Options: [
+          "4.0 mL total (2.0 mg): give 1.0 mL IV and 3.0 mL IM/SQ, titrating to dry airways (not pupil size)",
+          "0.4 mL total given orally",
+          "20.0 mL rapid IV push",
+          "1.0 mL topical ophthalmic"
+        ],
+        step2Correct: 0,
+        stabilizationPearl: "Clinical endpoint for Atropine in OP toxicity is clearing of respiratory secretions (dry lungs) and improved heart rate—NOT pupillary dilation.",
+        ref: "ASPCA Poison Control • Merck Veterinary Manual"
+      },
+      {
+        id: "er-12",
+        category: "acute",
+        tag: "METABOLIC • CANINE",
+        species: "🐶 Canine (Dog)",
+        patient: "Teddy (Poodle, 10.0 kg)",
+        vitals: ["BG: 28 mg/dL", "Neuro: Obtunded", "Hx: Insulin Error"],
+        presentation: "Diabetic dog accidentally received a double morning dose of Vetsulin and skipped breakfast. Presents obtunded with twitching and a point-of-care blood glucose of 28 mg/dL.",
+        step1Prompt: "Stage 1 — Pull the immediate crash-cart treatment for symptomatic severe hypoglycemia:",
+        step1Options: [
+          "50% Dextrose diluted 1:2–1:4 in isotonic saline (0.5 g/kg = 1 mL/kg of 50% stock slow IV)",
+          "Regular Insulin IV",
+          "Sodium Bicarbonate IV",
+          "Mannitol IV"
+        ],
+        step1Correct: 0,
+        step1Explain: "50% Dextrose is severely hyperosmolar (~2,520 mOsm/L) and causes phlebitis/tissue necrosis if given undiluted peripherally. Always dilute at least 1:2 (to 12.5%–25%) before slow IV bolus.",
+        step2Prompt: "Stage 2 — Rapid Draw Check: What volume of 50% Dextrose stock (0.5 g/mL) delivers 0.5 g/kg for this 10 kg dog prior to dilution?",
+        step2Options: [
+          "10.0 mL of 50% Dextrose diluted with 20–30 mL of 0.9% NaCl given slowly IV",
+          "1.0 mL of 50% Dextrose undiluted IM",
+          "50.0 mL of 50% Dextrose rapid IV push",
+          "10.0 mL of 50% Dextrose subcutaneously"
+        ],
+        step2Correct: 0,
+        stabilizationPearl: "Recheck BG in 15–30 minutes and transition to a 2.5%–5% Dextrose CRI (or oral feeding once fully awake), since long-acting insulin continues working for hours.",
+        ref: "AAHA Diabetes Management Guidelines • Plumb's"
+      }
+    ];
+
+    const ER_ANTIDOTE_REF_LIST = [
+      ["Acetaminophen (Cat)", "N-Acetylcysteine (NAC) 140 mg/kg load → 70 mg/kg q6h"],
+      ["Permethrin (Cat)", "Methocarbamol 55–220 mg/kg IV + bath + 20% ILE"],
+      ["Anticoagulant Rodenticide", "Vitamin K1 (Phytonadione) PO + FFP if bleeding"],
+      ["Ethylene Glycol", "Fomepizole (Dog 20 mg/kg; Cat 125 mg/kg <3h) or Ethanol"],
+      ["Xylazine (Ruminant)", "Tolazoline 2–4 mg/kg slow IV (or Atipamezole/Yohimbine)"],
+      ["Opioid Overdose", "Naloxone 0.01–0.04 mg/kg IV (watch renarcotization)"],
+      ["Benzodiazepine", "Flumazenil 0.01 mg/kg IV"],
+      ["Organophosphate (SLUDDE)", "Atropine 0.2 mg/kg (1/4 IV, 3/4 IM/SQ) + 2-PAM"],
+      ["Hyperkalemia (ECG)", "10% Calcium Gluconate 0.5–1.5 mL/kg slow IV"],
+      ["RECOVER CPR (CPA)", "Epinephrine 0.01 mg/kg IV/IO q3–5 min; Atropine 0.04 mg/kg"]
+    ];
+
+    const erCartState = {
+      filter: "all",
+      index: 0,
+      step1Done: false,
+      step1Selected: null,
+      step2Done: false,
+      step2Selected: null,
+      showRefCard: false,
+      correctSteps: 0,
+      attemptedSteps: 0
+    };
+
+    function getFilteredErCases() {
+      return erCartState.filter === "all"
+        ? ER_CRASH_CART_CASES
+        : ER_CRASH_CART_CASES.filter(c => c.category === erCartState.filter);
+    }
+
+    function setErCartFilter(cat) {
+      erCartState.filter = cat;
+      erCartState.index = 0;
+      erCartState.step1Done = false;
+      erCartState.step1Selected = null;
+      erCartState.step2Done = false;
+      erCartState.step2Selected = null;
+      renderErCrashCartDrill();
+    }
+
+    function toggleErRefCard() {
+      erCartState.showRefCard = !erCartState.showRefCard;
+      renderErCrashCartDrill();
+    }
+
+    function answerErStep1(optIdx) {
+      if (erCartState.step1Done) return;
+      const list = getFilteredErCases();
+      const c = list[erCartState.index];
+      if (!c) return;
+      erCartState.step1Done = true;
+      erCartState.step1Selected = optIdx;
+      erCartState.attemptedSteps++;
+      if (optIdx === c.step1Correct) {
+        erCartState.correctSteps++;
+        if (typeof appState !== "undefined") appState.score = (appState.score || 0) + 1;
+      }
+      if (typeof appState !== "undefined") appState.total = (appState.total || 0) + 1;
+      if (typeof updateLabScore === "function") updateLabScore();
+      renderErCrashCartDrill();
+    }
+
+    function answerErStep2(optIdx) {
+      if (!erCartState.step1Done || erCartState.step2Done) return;
+      const list = getFilteredErCases();
+      const c = list[erCartState.index];
+      if (!c) return;
+      erCartState.step2Done = true;
+      erCartState.step2Selected = optIdx;
+      erCartState.attemptedSteps++;
+      if (optIdx === c.step2Correct) {
+        erCartState.correctSteps++;
+        if (typeof appState !== "undefined") appState.score = (appState.score || 0) + 1;
+      }
+      if (typeof appState !== "undefined") appState.total = (appState.total || 0) + 1;
+      if (typeof updateLabScore === "function") updateLabScore();
+      renderErCrashCartDrill();
+    }
+
+    function stepErCase(delta) {
+      const list = getFilteredErCases();
+      if (!list.length) return;
+      erCartState.index = (erCartState.index + delta + list.length) % list.length;
+      erCartState.step1Done = false;
+      erCartState.step1Selected = null;
+      erCartState.step2Done = false;
+      erCartState.step2Selected = null;
+      renderErCrashCartDrill();
+    }
+
+    function downloadErCrashCartGuide() {
+      if (!isUniversityProMember()) {
+        promptUpgradeForLockedFeature("University Pro ER Crash-Cart & Antidote Study Guide", true);
+        return;
+      }
+      let txt = "";
+      txt += "====================================================================\n";
+      txt += "VETDOSE 3D — UNIVERSITY PRO ER CRASH-CART & ANTIDOTE STUDY GUIDE\n";
+      txt += "DISCLAIMER: EDUCATIONAL & BOARD-PREP STUDY USE ONLY (NAPLEX/NAVLE/VTNE)\n";
+      txt += "NOT FOR CLINICAL EMERGENCY CARE OR PATIENT PRESCRIBING.\n";
+      txt += "====================================================================\n\n";
+
+      txt += "1. HIGH-YIELD VETERINARY ANTIDOTE & RECOVER CPR QUICK REFERENCE\n";
+      txt += "--------------------------------------------------------------------\n";
+      ER_ANTIDOTE_REF_LIST.forEach(([tox, ant]) => {
+        txt += "- " + tox + ": " + ant + "\n";
+      });
+
+      txt += "\n2. 12 EMERGENCY CRASH-CART & RAPID-DRAW STUDY SCENARIOS\n";
+      txt += "--------------------------------------------------------------------\n";
+      ER_CRASH_CART_CASES.forEach((c, idx) => {
+        txt += (idx + 1) + ". [" + c.tag + "] " + c.patient + "\n";
+        txt += "   Presentation:  " + c.presentation + "\n";
+        txt += "   First-Line Rx: " + c.step1Options[c.step1Correct] + "\n";
+        txt += "   Rapid Draw:    " + c.step2Options[c.step2Correct] + "\n";
+        txt += "   Pearl:         " + c.stabilizationPearl + "\n";
+        txt += "   Reference:     " + c.ref + "\n\n";
+      });
+
+      txt += "====================================================================\n";
+      const blob = new Blob([txt], { type: "text/plain; charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "VetDose3D_Pro_ER_CrashCart_Antidote_Guide.txt";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderErCrashCartDrill() {
+      const sidebar = document.getElementById("labSidebar");
+      if (!sidebar) return;
+
+      if (!isUniversityProMember()) {
+        sidebar.innerHTML = `
+          <div class="pro-guide-card">
+            <h3 style="color:#facc15; margin-bottom:6px;">★ University Pro ER Crash-Cart &amp; Antidote Drill</h3>
+            <p style="font-size:0.84rem; color:#e2e8f0; margin-bottom:10px;">
+              Rapid-response veterinary toxicology, RECOVER CPR dosing, and reversal-agent drills require a University Pro institutional license.
+            </p>
+            <button class="btn-plan btn-plan-pro-gold" onclick="openInstitutionalContactModal('university_pro', 'ER Crash-Cart & Antidote Drill')">Contact for University Pro →</button>
+          </div>
+        `;
+        return;
+      }
+
+      const list = getFilteredErCases();
+      if (erCartState.index >= list.length) erCartState.index = 0;
+      const c = list[erCartState.index];
+
+      const refCardHtml = erCartState.showRefCard
+        ? `<div class="sig-cheat-grid" style="grid-template-columns:1fr; margin-top:8px;">
+             ${ER_ANTIDOTE_REF_LIST.map(([k, v]) => `<div class="sig-cheat-item"><strong>${k}:</strong> ${v}</div>`).join("")}
+           </div>`
+        : "";
+
+      const filterBtns = [
+        { id: "all", label: "All (" + ER_CRASH_CART_CASES.length + ")" },
+        { id: "toxicology", label: "☠️ Toxicology" },
+        { id: "cpr", label: "❤️ RECOVER CPR" },
+        { id: "reversal", label: "🔄 Reversals" },
+        { id: "acute", label: "⚡ Acute Care" }
+      ].map(f =>
+        `<button class="scc-filter-pill ${erCartState.filter === f.id ? "active" : ""}" onclick="setErCartFilter('${f.id}')">${f.label}</button>`
+      ).join("");
+
+      const vitalsHtml = c.vitals.map(v => {
+        const parts = v.split(":");
+        return `<div class="er-vital-chip"><span>${parts[0]}</span><strong>${(parts[1] || "").trim()}</strong></div>`;
+      }).join("");
+
+      // Stage 1 options
+      const s1OptsHtml = c.step1Options.map((opt, idx) => {
+        let cls = "opt-btn";
+        let prefix = String.fromCharCode(65 + idx) + ". ";
+        if (erCartState.step1Done) {
+          if (idx === c.step1Correct) { cls += " correct"; prefix = "✅ "; }
+          else if (idx === erCartState.step1Selected) { cls += " wrong"; prefix = "❌ "; }
+        }
+        return `<button class="${cls}" ${erCartState.step1Done ? "disabled" : ""} onclick="answerErStep1(${idx})">${prefix}${opt}</button>`;
+      }).join("");
+
+      let s1FeedbackHtml = "";
+      let s2SectionHtml = "";
+
+      if (erCartState.step1Done) {
+        const s1Right = erCartState.step1Selected === c.step1Correct;
+        s1FeedbackHtml = `
+          <div class="feedback-box show ${s1Right ? "ok" : "err"}" style="margin-top:10px;">
+            <div style="font-weight:900;">${s1Right ? "✅ Right Crash-Cart Pull!" : "❌ Review First-Line Emergency Agent"}</div>
+            <div style="margin-top:4px; font-size:0.81rem;">${c.step1Explain}</div>
+          </div>
+        `;
+
+        const s2OptsHtml = c.step2Options.map((opt, idx) => {
+          let cls = "opt-btn";
+          let prefix = String.fromCharCode(65 + idx) + ". ";
+          if (erCartState.step2Done) {
+            if (idx === c.step2Correct) { cls += " correct"; prefix = "✅ "; }
+            else if (idx === erCartState.step2Selected) { cls += " wrong"; prefix = "❌ "; }
+          }
+          return `<button class="${cls}" ${erCartState.step2Done ? "disabled" : ""} onclick="answerErStep2(${idx})">${prefix}${opt}</button>`;
+        }).join("");
+
+        let s2FeedbackHtml = "";
+        if (erCartState.step2Done) {
+          const s2Right = erCartState.step2Selected === c.step2Correct;
+          s2FeedbackHtml = `
+            <div class="feedback-box show ${s2Right ? "ok" : "err"}" style="margin-top:10px;">
+              <div style="font-weight:900;">${s2Right ? "✅ Exact Rapid-Draw Dose Verified!" : "❌ Double-Check Emergency Dose / Route"}</div>
+              <div style="margin-top:6px; font-size:0.81rem; color:#fde68a;"><strong>🚨 Stabilization Pearl:</strong> ${c.stabilizationPearl}</div>
+              <div style="margin-top:5px; font-size:0.73rem; color:#cbd5e1; border-top:1px solid rgba(148,163,184,0.25); padding-top:5px;">📚 ${c.ref}</div>
+            </div>
+          `;
+        }
+
+        s2SectionHtml = `
+          <div style="margin-top:14px; padding-top:12px; border-top:1px dashed rgba(234,179,8,0.45);">
+            <span class="er-stage-badge er-stage-2">Stage 2 • Rapid-Draw mL / Delivery Check</span>
+            <div style="font-size:0.86rem; font-weight:700; color:#fefce8; line-height:1.45; margin-bottom:4px;">${c.step2Prompt}</div>
+            <div>${s2OptsHtml}</div>
+            ${s2FeedbackHtml}
+          </div>
+        `;
+      }
+
+      sidebar.innerHTML = `
+        <div class="pro-guide-card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
+            <div>
+              <span style="background:linear-gradient(135deg,#dc2626,#f59e0b); color:#ffffff; padding:2px 8px; border-radius:999px; font-size:0.68rem; font-weight:900;">
+                ★ UNIVERSITY PRO • ER CRASH-CART
+              </span>
+              <h3 style="color:#ffffff; font-size:1.06rem; margin-top:6px;">Emergency &amp; Antidote Triage Drill</h3>
+            </div>
+            <div style="text-align:right; font-size:0.77rem; color:#fde68a;">
+              Drill Score: <strong style="color:#4ade80;">${erCartState.correctSteps} / ${erCartState.attemptedSteps}</strong>
+            </div>
+          </div>
+
+          <div class="scc-filter-row" style="margin-bottom:6px;">
+            ${filterBtns}
+            <button class="scc-filter-pill" onclick="toggleErRefCard()">${erCartState.showRefCard ? "Hide" : "📖"} Antidote Card</button>
+            <button class="scc-filter-pill" onclick="downloadErCrashCartGuide()">📥 Export Guide</button>
+          </div>
+          ${refCardHtml}
+        </div>
+
+        <div class="clin-card">
+          <div class="er-triage-banner">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="font-size:0.71rem; font-weight:900; color:#fca5a5; letter-spacing:0.4px;">🚨 ${c.tag}</span>
+              <span style="font-size:0.74rem; color:#cbd5e1;">Case <strong>${erCartState.index + 1}</strong> of ${list.length}</span>
+            </div>
+            <div style="font-size:0.95rem; font-weight:800; color:#ffffff; margin-top:4px;">${c.species} — ${c.patient}</div>
+            <div style="font-size:0.82rem; color:#e2e8f0; margin-top:4px; line-height:1.45;">${c.presentation}</div>
+            <div class="er-vitals-grid">${vitalsHtml}</div>
+          </div>
+
+          <span class="er-stage-badge er-stage-1">Stage 1 • Crash-Cart Drug / Antidote Selection</span>
+          <div style="font-size:0.87rem; font-weight:700; color:#f8fafc; line-height:1.45; margin-bottom:4px;">${c.step1Prompt}</div>
+          <div>${s1OptsHtml}</div>
+          ${s1FeedbackHtml}
+          ${s2SectionHtml}
+
+          <div style="display:flex; justify-content:space-between; gap:8px; margin-top:14px;">
+            <button class="deck-btn" onclick="stepErCase(-1)">← Previous Case</button>
+            <button class="btn-primary" style="background:#dc2626; padding:8px 14px; font-size:0.84rem;" onclick="stepErCase(1)">
+              ${erCartState.step2Done ? "Next ER Case →" : "Skip Case →"}
             </button>
           </div>
         </div>
