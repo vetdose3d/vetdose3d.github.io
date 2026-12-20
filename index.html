@@ -8234,7 +8234,7 @@ if ((activeLabTabOverride === "pro_tray" || activeLabTabOverride === "math" || a
       return m + "m " + String(s).padStart(2, "0") + "s";
     }
 
-    function removeRepetitiveLabStudyGuideBtn() {
+  function removeRepetitiveLabStudyGuideBtn() {
       const labView = document.getElementById("view-lab");
       if (!labView) return;
       const onGuidesTab = Boolean(labView.querySelector('.lab-tab[data-tab="guides"].active'));
@@ -8248,6 +8248,18 @@ if ((activeLabTabOverride === "pro_tray" || activeLabTabOverride === "math" || a
         const insideSidebar = Boolean(el.closest("#labSidebar"));
         if ((!insideSidebar || !onGuidesTab) && el.style.display !== "none") {
           el.style.display = "none";
+        }
+      });
+
+      /* Gently hide standalone "University Pro" labels/badges on Study Tray & 3D without touching cards or 3D viewer */
+      labView.querySelectorAll("span, div, p, label, small, strong, button, a, h3, h4, h5").forEach(el => {
+        if (el.classList.contains("lab-tab") || el.closest("#vdStyledGuidesRoot")) return;
+        if (el.querySelector("div, section, table, ul, ol, form, input, select, model-viewer, button, .lab-tab")) return;
+        const txt = (el.textContent || "").trim();
+        if (/^[\s★⭐🎓🏛️🔒🔓•\-]*university\s*pro\b/i.test(txt) && txt.length < 65) {
+          if (el.style.display !== "none") {
+            el.style.setProperty("display", "none", "important");
+          }
         }
       });
     }
