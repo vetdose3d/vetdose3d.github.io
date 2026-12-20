@@ -8902,7 +8902,7 @@ let activeGuideMode = null;
         }
       }
 
-      function setupProStudyTabs() {
+function setupProStudyTabs() {
         let st = document.getElementById("vdTwoRowTabsCss");
         if (!st) {
           st = document.createElement("style");
@@ -8914,64 +8914,47 @@ let activeGuideMode = null;
             display: flex !important;
             flex-direction: column !important;
             align-items: stretch !important;
-            gap: 8px !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            flex: 1 1 100% !important;
+            gap: 6px !important;
+            width: min(740px, 100%) !important;
+            max-width: 740px !important;
+            flex: 0 1 740px !important;
           }
           .vd-tab-row {
             display: flex !important;
             flex-wrap: nowrap !important;
             align-items: stretch !important;
-            gap: 6px !important;
+            gap: 5px !important;
             width: 100% !important;
           }
           .vd-tab-row-pro {
-            padding-top: 7px;
-            border-top: 1px dashed rgba(234, 179, 8, 0.4);
+            padding-top: 6px;
+            border-top: 1px dashed rgba(234, 179, 8, 0.35);
           }
           .vd-tab-row .lab-tab {
             flex: 1 1 0 !important;
             min-width: 0 !important;
+            max-width: 130px !important;
             display: inline-flex !important;
             align-items: center !important;
             justify-content: center !important;
             text-align: center !important;
-            padding: 7px 8px !important;
-            min-height: 38px !important;
-            line-height: 1.2 !important;
-            font-size: 0.78rem !important;
+            padding: 5px 6px !important;
+            min-height: 30px !important;
+            line-height: 1.15 !important;
+            font-size: 0.72rem !important;
             white-space: normal !important;
             margin: 0 !important;
-          }
-          .vd-pro-row-label {
-            flex: 0 0 auto !important;
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            gap: 5px;
-            background: linear-gradient(135deg, #ca8a04, #facc15);
-            color: #0f172a;
-            font-size: 0.72rem;
-            font-weight: 900;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-            padding: 0 12px;
-            min-height: 38px;
-            border-radius: 999px;
-            pointer-events: none;
-            user-select: none;
-            white-space: nowrap;
           }
           .vd-hidden-tabs {
             display: none !important;
           }
-          @media (max-width: 980px) {
+          @media (max-width: 820px) {
             .vd-tab-row {
               flex-wrap: wrap !important;
             }
             .vd-tab-row .lab-tab {
-              flex: 1 1 140px !important;
+              flex: 1 1 110px !important;
+              max-width: none !important;
             }
           }
         `;
@@ -8985,6 +8968,9 @@ let activeGuideMode = null;
         if (!tabBar) return;
         tabBar.classList.add("vd-two-row-tabbar");
 
+        /* Remove the University Pro pill badge if present */
+        tabBar.querySelectorAll(".vd-pro-row-label").forEach(el => el.remove());
+
         tabs.forEach(t => {
           if (!t.dataset.vdOrigMeta) {
             const dt = (t.getAttribute("data-tab") || "").toLowerCase();
@@ -8995,14 +8981,18 @@ let activeGuideMode = null;
           }
         });
 
+        const isUnivProExtra = (m) => /university\s*pro|osce/.test(m);
         const claimed = new Set();
         const pick = (fn) => {
-          const found = tabs.find(t => !claimed.has(t) && fn(t, t.dataset.vdOrigMeta || ""));
+          const found = tabs.find(t => {
+            const m = t.dataset.vdOrigMeta || "";
+            return !claimed.has(t) && !isUnivProExtra(m) && fn(t, m);
+          });
           if (found) claimed.add(found);
           return found || null;
         };
 
-        /* Line 2: University Pro Tabs */
+        /* Line 2: Pro Clinical Tabs */
         const proTrayTab =
           pick((t, m) => /pro[_-]?tray|pro[_-]?study|protray/.test(m) && t.getAttribute("data-tab") !== "pro_guides") ||
           pick((t, m) => /\bpro\b|gold|univ/.test(m) && /tray/.test(m)) ||
@@ -9049,8 +9039,8 @@ let activeGuideMode = null;
         const interTab = pick((t, m) => /inter/.test(m));
         const compareTab = pick((t, m) => /compare|contrast|scc|species/.test(m));
         const studyTray3dTab =
-          pick((t, m) => !/osce|university\s*pro/.test(m) && /3d|tray|study|route|admin|landmark|explore|learn/.test(m)) ||
-          pick((t, m) => !/osce|university\s*pro/.test(m));
+          pick((t, m) => /3d|tray|study|route|admin|landmark|explore|learn/.test(m)) ||
+          pick(() => true);
 
         /* Apply Exact Tab Labels */
         const rename = (el, label) => {
@@ -9073,7 +9063,7 @@ let activeGuideMode = null;
         rename(rxSigTab, "Rx & Sig Lab");
         rename(erCartTab, "ER Crash-Cart");
 
-        /* Build / Reuse Row 1, Row 2, and Hidden Holder for Removed Extra Tabs */
+        /* Build / Reuse Row 1, Row 2, and Hidden Holder */
         let row1 = tabBar.querySelector(".vd-tab-row-core");
         if (!row1) {
           row1 = document.createElement("div");
@@ -9095,25 +9085,25 @@ let activeGuideMode = null;
           tabBar.appendChild(hiddenHolder);
         }
 
-        let proLabel = row2.querySelector(".vd-pro-row-label");
-        if (!proLabel) {
-          proLabel = document.createElement("span");
-          proLabel.className = "vd-pro-row-label";
-          proLabel.textContent = "★ University Pro";
-        }
-
         const line1Order = [studyTray3dTab, guidesTab, chooseMedsTab, contraTab, interTab, compareTab].filter(Boolean);
         const line2Order = [proTrayTab, proGuidesTab, doseMathTab, boardExamTab, rxSigTab, erCartTab].filter(Boolean);
 
         line1Order.forEach(btn => row1.appendChild(btn));
-        row2.appendChild(proLabel);
         line2Order.forEach(btn => row2.appendChild(btn));
 
-        /* Hide the extra "University Pro (Dosing & OSCE)" and any other unclaimed tab */
+        /* Hide all unclaimed/University Pro tabs anywhere in the tab bar header */
         tabs.forEach(t => {
           if (!claimed.has(t)) {
             t.style.setProperty("display", "none", "important");
             hiddenHolder.appendChild(t);
+          }
+        });
+
+        const headerContainer = tabBar.parentElement || labView;
+        headerContainer.querySelectorAll("button, a, span").forEach(el => {
+          if (el.closest("#labSidebar") || el.closest("#vdStyledGuidesRoot")) return;
+          if (/university\s*pro/i.test(el.textContent || "") && !el.closest(".vd-tab-row")) {
+            el.style.setProperty("display", "none", "important");
           }
         });
       }
