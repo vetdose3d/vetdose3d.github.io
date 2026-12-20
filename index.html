@@ -8081,8 +8081,851 @@ if ((activeLabTabOverride === "pro_tray" || activeLabTabOverride === "math" || a
     }
 
     // Initialize UI (Google Sign-In + 3D GLB Models)
-    renderAuthHeader();
-    initHeroShowcase();
+/* ============================================================================
+       FULL-COLOR STUDY GUIDE STUDIO (AUTO-STYLED — NO TOP-OF-FILE EDIT NEEDED)
+       ============================================================================ */
+    (function injectVdGuideStyles() {
+      if (document.getElementById("vdStyledGuideCss")) return;
+      const st = document.createElement("style");
+      st.id = "vdStyledGuideCss";
+      st.textContent = `
+        .vd-guide-option {
+          background: #0f172a;
+          border: 1.5px solid #334155;
+          border-radius: 12px;
+          padding: 13px 14px;
+          margin-top: 10px;
+        }
+        .vd-guide-option.gold {
+          background: linear-gradient(145deg, #1c1608 0%, #0f172a 100%);
+          border-color: #eab308;
+        }
+        .vd-guide-option h4 {
+          font-size: 0.94rem;
+          color: #ffffff;
+          margin-bottom: 4px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        .vd-guide-option p {
+          font-size: 0.79rem;
+          color: #cbd5e1;
+          line-height: 1.45;
+          margin-bottom: 10px;
+        }
+        .vd-doc-modal-backdrop {
+          position: fixed;
+          inset: 0;
+          z-index: 99999;
+          background: rgba(2, 6, 23, 0.86);
+          backdrop-filter: blur(5px);
+          display: none;
+          align-items: center;
+          justify-content: center;
+          padding: 18px;
+        }
+        .vd-doc-modal-backdrop.open { display: flex; }
+        .vd-doc-modal-shell {
+          width: min(1040px, 96vw);
+          height: min(90vh, 880px);
+          background: #0f172a;
+          border: 1.5px solid #38bdf8;
+          border-radius: 16px;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+        }
+        .vd-doc-modal-bar {
+          background: linear-gradient(135deg, #0b132b 0%, #16325c 100%);
+          border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+          padding: 12px 16px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+        .vd-doc-modal-title {
+          color: #ffffff;
+          font-size: 0.94rem;
+          font-weight: 800;
+        }
+        .vd-doc-modal-actions {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        .vd-doc-btn-pdf {
+          background: linear-gradient(135deg, #ca8a04, #facc15);
+          color: #0f172a;
+          border: none;
+          padding: 7px 14px;
+          border-radius: 8px;
+          font-size: 0.8rem;
+          font-weight: 900;
+          cursor: pointer;
+        }
+        .vd-doc-btn-html {
+          background: #0284c7;
+          color: #ffffff;
+          border: 1px solid #38bdf8;
+          padding: 7px 14px;
+          border-radius: 8px;
+          font-size: 0.8rem;
+          font-weight: 800;
+          cursor: pointer;
+        }
+        .vd-doc-btn-close {
+          background: rgba(255, 255, 255, 0.08);
+          color: #e2e8f0;
+          border: 1px solid #475569;
+          padding: 7px 12px;
+          border-radius: 8px;
+          font-size: 0.8rem;
+          font-weight: 800;
+          cursor: pointer;
+        }
+        .vd-doc-btn-close:hover {
+          background: rgba(239, 68, 68, 0.25);
+          border-color: #ef4444;
+          color: #ffffff;
+        }
+        .vd-doc-frame {
+          width: 100%;
+          flex: 1;
+          border: none;
+          background: #e2e8f0;
+        }
+      `;
+      document.head.appendChild(st);
+    })();
+
+    const vdDocModalState = {
+      html: "",
+      filename: "VetDose3D_Study_Guide.html",
+      title: "VetDose 3D Study Guide"
+    };
+
+    function vdEsc(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function vdSafeIsPro() {
+      return typeof isUniversityProMember === "function" ? isUniversityProMember() : false;
+    }
+
+    function vdSafeIsPaid() {
+      return typeof isPaidMember === "function" ? isPaidMember() : false;
+    }
+
+    function vdSafeFormatTime(sec) {
+      if (typeof beFormatTime === "function") return beFormatTime(sec);
+      const m = Math.floor((sec || 0) / 60);
+      const s = (sec || 0) % 60;
+      return m + "m " + String(s).padStart(2, "0") + "s";
+    }
+
+    function removeRepetitiveLabStudyGuideBtn() {
+      const labView = document.getElementById("view-lab");
+      if (!labView) return;
+      const onGuidesTab = Boolean(labView.querySelector('.lab-tab[data-tab="guides"].active'));
+
+      labView.querySelectorAll("button, a").forEach(el => {
+        if (el.classList.contains("lab-tab")) return;
+        if (el.closest("#proTrayGuidePanel") || el.closest("#vdStyledGuidesRoot")) return;
+        const text = (el.textContent || "").toLowerCase();
+        if (!text.includes("study guide")) return;
+
+        const insideSidebar = Boolean(el.closest("#labSidebar"));
+        if ((!insideSidebar || !onGuidesTab) && el.style.display !== "none") {
+          el.style.display = "none";
+        }
+      });
+    }
+
+    function ensureVdDocModal() {
+      let backdrop = document.getElementById("vdDocModalBackdrop");
+      if (backdrop) return backdrop;
+      backdrop = document.createElement("div");
+      backdrop.id = "vdDocModalBackdrop";
+      backdrop.className = "vd-doc-modal-backdrop";
+      backdrop.innerHTML = `
+        <div class="vd-doc-modal-shell" role="dialog" aria-modal="true" aria-label="Study Guide Preview">
+          <div class="vd-doc-modal-bar">
+            <div class="vd-doc-modal-title" id="vdDocModalTitle">📘 VetDose 3D Professional Study Guide</div>
+            <div class="vd-doc-modal-actions">
+              <button type="button" class="vd-doc-btn-pdf" onclick="printStyledStudyGuide()">🖨️ Print / Save as PDF</button>
+              <button type="button" class="vd-doc-btn-html" onclick="downloadStyledStudyGuideHtml()">💾 Save Styled Guide (.html)</button>
+              <button type="button" class="vd-doc-btn-close" onclick="closeStyledStudyGuideModal()">✕ Close</button>
+            </div>
+          </div>
+          <iframe id="vdDocPreviewFrame" class="vd-doc-frame" title="VetDose 3D Study Guide Document"></iframe>
+        </div>
+      `;
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) closeStyledStudyGuideModal();
+      });
+      document.body.appendChild(backdrop);
+      return backdrop;
+    }
+
+    function closeStyledStudyGuideModal() {
+      const backdrop = document.getElementById("vdDocModalBackdrop");
+      if (backdrop) backdrop.classList.remove("open");
+    }
+
+    function printStyledStudyGuide() {
+      const frame = document.getElementById("vdDocPreviewFrame");
+      if (frame && frame.contentWindow) {
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+      }
+    }
+
+    function downloadStyledStudyGuideHtml() {
+      if (!vdDocModalState.html) return;
+      const blob = new Blob([vdDocModalState.html], { type: "text/html; charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = vdDocModalState.filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function openBoardExamTabFromGuides() {
+      const btn = document.querySelector('.lab-tab[data-tab="board_exam"]');
+      if (typeof setLabMode === "function") setLabMode("board_exam", btn);
+    }
+
+    function buildProfessionalGuideHtml(cfg) {
+      const themes = {
+        navy:    { grad: "linear-gradient(135deg, #0f2547 0%, #1e4682 58%, #0284c7 100%)", accent: "#0284c7", soft: "#eff6ff", border: "#bfdbfe", pillBg: "#dbeafe", pillText: "#1e3a8a" },
+        gold:    { grad: "linear-gradient(135deg, #0b132b 0%, #1e293b 52%, #713f12 100%)", accent: "#ca8a04", soft: "#fefce8", border: "#fde047", pillBg: "#fef08a", pillText: "#713f12" },
+        teal:    { grad: "linear-gradient(135deg, #0f2547 0%, #115e59 58%, #0d9488 100%)", accent: "#0d9488", soft: "#f0fdfa", border: "#99f6e4", pillBg: "#ccfbf1", pillText: "#115e59" },
+        crimson: { grad: "linear-gradient(135deg, #450a0a 0%, #991b1b 55%, #b45309 100%)", accent: "#dc2626", soft: "#fef2f2", border: "#fecaca", pillBg: "#fee2e2", pillText: "#991b1b" }
+      };
+      const t = themes[cfg.theme] || themes.navy;
+      const statsHtml = (cfg.stats || []).map(s => `
+        <div class="stat-box">
+          <div class="stat-val">${vdEsc(s.value)}</div>
+          <div class="stat-lbl">${vdEsc(s.label)}</div>
+        </div>
+      `).join("");
+
+      return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${vdEsc(cfg.title)} — VetDose 3D</title>
+<style>
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body {
+    margin: 0;
+    padding: 26px 18px 42px;
+    background: #eef2f7;
+    color: #0f172a;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    line-height: 1.52;
+  }
+  .sheet {
+    max-width: 920px;
+    margin: 0 auto;
+    background: #ffffff;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 16px 42px rgba(15, 23, 42, 0.14);
+    border: 1px solid #cbd5e1;
+  }
+  .hero { background: ${t.grad}; color: #ffffff; padding: 30px 34px 26px; }
+  .hero-badge {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.42);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.75px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .hero h1 { margin: 0 0 6px; font-size: 26px; font-weight: 900; letter-spacing: -0.3px; }
+  .hero p { margin: 0; font-size: 14px; color: rgba(255, 255, 255, 0.92); max-width: 740px; }
+  .hero-meta { margin-top: 14px; font-size: 12px; color: rgba(255, 255, 255, 0.85); display: flex; gap: 16px; flex-wrap: wrap; }
+  .content { padding: 26px 34px 32px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .stat-box { background: ${t.soft}; border: 1.5px solid ${t.border}; border-radius: 12px; padding: 12px 14px; text-align: center; }
+  .stat-val { font-size: 19px; font-weight: 900; color: #0f172a; line-height: 1.15; }
+  .stat-lbl { font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.4px; margin-top: 4px; }
+  .sec-head { display: flex; align-items: center; gap: 10px; margin: 26px 0 12px; padding-bottom: 7px; border-bottom: 2.5px solid ${t.accent}; }
+  .sec-num { background: ${t.accent}; color: #ffffff; font-size: 12px; font-weight: 900; padding: 3px 9px; border-radius: 999px; }
+  .sec-head h2 { margin: 0; font-size: 17px; font-weight: 800; color: #0f172a; }
+  table.pro-table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 13px; border-radius: 10px; overflow: hidden; border: 1px solid #cbd5e1; }
+  table.pro-table th { background: #0f2547; color: #ffffff; text-align: left; padding: 9px 12px; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.45px; }
+  table.pro-table td { padding: 9px 12px; border-top: 1px solid #e2e8f0; vertical-align: top; }
+  table.pro-table tr:nth-child(even) td { background: #f8fafc; }
+  .card-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .med-card { background: #ffffff; border: 1.5px solid #cbd5e1; border-left: 5px solid ${t.accent}; border-radius: 12px; padding: 14px 16px; page-break-inside: avoid; break-inside: avoid; }
+  .med-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .med-title { font-size: 15px; font-weight: 900; color: #0f172a; }
+  .pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: ${t.pillBg}; color: ${t.pillText}; }
+  .pill-slate { background: #e2e8f0; color: #1e293b; }
+  .pill-ok { background: #dcfce7; color: #166534; }
+  .pill-err { background: #fee2e2; color: #991b1b; }
+  .callout-info { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 8px 11px; font-size: 13px; margin-top: 7px; }
+  .callout-warn { background: #fef2f2; border: 1px solid #fecaca; color: #7f1d1d; border-radius: 8px; padding: 8px 11px; font-size: 13px; margin-top: 7px; }
+  .callout-pearl { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; border-radius: 8px; padding: 8px 11px; font-size: 13px; margin-top: 7px; }
+  .pair-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .pair-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 11px; font-size: 12.5px; }
+  .ref-line { margin-top: 8px; padding-top: 6px; border-top: 1px dashed #cbd5e1; font-size: 11.5px; color: #64748b; }
+  .bar-track { width: 100%; height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #ca8a04, #eab308); border-radius: 999px; }
+  .checklist-box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0 18px; }
+  .checklist-step { background: #fefce8; border: 1.5px solid #fde047; border-radius: 10px; padding: 11px 12px; font-size: 12.5px; }
+  .footer-disclaimer { background: #f8fafc; border-top: 2px solid #e2e8f0; padding: 16px 34px; font-size: 11.5px; color: #475569; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  @media print {
+    body { background: #ffffff; padding: 0; }
+    .sheet { box-shadow: none; border: none; border-radius: 0; max-width: 100%; }
+    .hero { padding: 20px 24px; }
+    .content { padding: 18px 24px; }
+  }
+  @media (max-width: 640px) {
+    .pair-grid, .checklist-box { grid-template-columns: 1fr; }
+    .hero, .content { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="hero">
+      <div class="hero-badge">${vdEsc(cfg.badge || "VetDose 3D Study Guide")}</div>
+      <h1>${vdEsc(cfg.title)}</h1>
+      <p>${vdEsc(cfg.subtitle || "")}</p>
+      <div class="hero-meta">
+        <span>📅 Generated: ${vdEsc(new Date().toLocaleDateString())}</span>
+        <span>🎓 Alignment: NAPLEX • NAVLE • VTNE</span>
+        <span>🌐 VetDose 3D Educational Platform</span>
+      </div>
+    </div>
+    <div class="content">
+      ${statsHtml ? `<div class="stats-grid">${statsHtml}</div>` : ""}
+      ${cfg.bodyHtml}
+    </div>
+    <div class="footer-disclaimer">
+      <div><strong>STUDY USE ONLY:</strong> Academic &amp; board-preparation educational resource only. Not intended for clinical diagnosis, treatment, or patient prescribing.</div>
+      <div><strong>VetDose 3D</strong> • vetdose3d.com</div>
+    </div>
+  </div>
+</body>
+</html>`;
+    }
+
+    function openStyledStudyGuideModal(cfg) {
+      const fullHtml = buildProfessionalGuideHtml(cfg);
+      vdDocModalState.html = fullHtml;
+      vdDocModalState.filename = cfg.filename || "VetDose3D_Study_Guide.html";
+      vdDocModalState.title = cfg.title || "VetDose 3D Study Guide";
+
+      const backdrop = ensureVdDocModal();
+      const titleEl = document.getElementById("vdDocModalTitle");
+      if (titleEl) titleEl.textContent = "📘 " + vdDocModalState.title;
+
+      const frame = document.getElementById("vdDocPreviewFrame");
+      if (frame) frame.srcdoc = fullHtml;
+      backdrop.classList.add("open");
+    }
+
+    function openSpeciesStyledStudyGuide(speciesKey, useCurrentDeckOnly = false) {
+      const sp = (typeof speciesDatabase !== "undefined" && speciesDatabase[speciesKey]) ? speciesDatabase[speciesKey] : null;
+      if (!sp) return;
+      const allMeds = sp.medications || [];
+      const deckMeds = (useCurrentDeckOnly && typeof appState !== "undefined" && Array.isArray(appState.deck) && appState.deck.length)
+        ? appState.deck
+        : allMeds;
+
+      const landmarksRows = (sp.hotspots || []).map(h => `
+        <tr>
+          <td><span class="pill">${vdEsc(h.route)}</span></td>
+          <td><strong>${vdEsc(h.label)}</strong></td>
+          <td>${vdEsc(h.desc)}</td>
+        </tr>
+      `).join("");
+
+      const medCards = deckMeds.map((m, i) => `
+        <div class="med-card">
+          <div class="med-card-top">
+            <div class="med-title">${i + 1}. ${vdEsc(m.name)}</div>
+            <div class="pill-row">
+              <span class="pill">${vdEsc(m.routeFull || m.route || "Route")}</span>
+              <span class="pill pill-slate">${vdEsc(m.drugClass || "Veterinary Agent")}</span>
+            </div>
+          </div>
+          ${m.dosageForm ? `<div style="font-size:12.5px; color:#334155;"><strong>Dosage Form:</strong> ${vdEsc(m.dosageForm)}</div>` : ""}
+          ${m.rationale ? `<div class="callout-info"><strong>💉 Administration &amp; Clinical Rationale:</strong> ${vdEsc(m.rationale)}</div>` : ""}
+          ${(m.contraindicationSummary || m.contraExplain) ? `<div class="callout-warn"><strong>⚠️ Contraindication &amp; Species Trap Alert:</strong> ${vdEsc(m.contraindicationSummary || m.contraExplain)}</div>` : ""}
+          ${m.interExplain ? `<div class="callout-pearl"><strong>🔄 Key Drug Interaction:</strong> ${vdEsc(m.interExplain)}</div>` : ""}
+          ${m.reference ? `<div class="ref-line">📚 Reference: ${vdEsc(m.reference)}</div>` : ""}
+        </div>
+      `).join("");
+
+      openStyledStudyGuideModal({
+        theme: "navy",
+        badge: "VETDOSE 3D • SPECIES FORMULARY STUDY GUIDE",
+        title: sp.label + " Pharmacology & 3D Landmark Guide",
+        subtitle: (useCurrentDeckOnly ? "Focused Active Study Deck" : "Complete Board-Prep Formulary") + " • " + (sp.categoryLabel || "Veterinary Medicine"),
+        filename: "VetDose3D_" + speciesKey.toUpperCase() + "_Study_Guide.html",
+        stats: [
+          { value: sp.label, label: "Species Focus" },
+          { value: deckMeds.length + " Drugs", label: useCurrentDeckOnly ? "Active Study Deck" : "Full Formulary" },
+          { value: (sp.hotspots || []).length + " Sites", label: "3D Anatomical Landmarks" },
+          { value: "Print / PDF", label: "Color Handout Ready" }
+        ],
+        bodyHtml: `
+          <div class="sec-head"><span class="sec-num">01</span><h2>3D Anatomical Administration Landmarks</h2></div>
+          <table class="pro-table">
+            <thead><tr><th style="width:110px;">Route</th><th style="width:220px;">Anatomical Site</th><th>Clinical Administration Notes</th></tr></thead>
+            <tbody>${landmarksRows}</tbody>
+          </table>
+          <div class="sec-head"><span class="sec-num">02</span><h2>Formulary Study Cards (${deckMeds.length} Medications)</h2></div>
+          <div class="card-grid">${medCards}</div>
+        `
+      });
+    }
+
+    function openSpeciesCompareStyledGuide() {
+      const bank = (typeof SPECIES_COMPARE_CONTRAST_BANK !== "undefined") ? SPECIES_COMPARE_CONTRAST_BANK : [];
+      const unlocked = vdSafeIsPaid();
+      const items = unlocked ? bank : bank.slice(0, 3);
+
+      const cardsHtml = items.map((item, idx) => `
+        <div class="med-card">
+          <div class="med-card-top">
+            <div class="med-title">${idx + 1}. ${vdEsc(item.drug)}</div>
+            <span class="pill">${vdEsc(item.pairLabel)}</span>
+          </div>
+          <div class="pair-grid">
+            <div class="pair-box">
+              <div style="font-weight:900; color:#0284c7; margin-bottom:4px;">${vdEsc(item.sideA.species)}</div>
+              <div>${item.sideA.detail}</div>
+            </div>
+            <div class="pair-box">
+              <div style="font-weight:900; color:#b45309; margin-bottom:4px;">${vdEsc(item.sideB.species)}</div>
+              <div>${item.sideB.detail}</div>
+            </div>
+          </div>
+          <div class="callout-pearl"><strong>🎯 Board Takeaway:</strong> ${item.pearl}</div>
+          <div class="ref-line">📚 Reference: ${vdEsc(item.ref)}</div>
+        </div>
+      `).join("");
+
+      openStyledStudyGuideModal({
+        theme: "navy",
+        badge: "VETDOSE 3D • CROSS-SPECIES PHARMACOLOGY GUIDE",
+        title: "Species Compare & Contrast High-Yield Guide",
+        subtitle: "Side-by-side metabolic, toxicologic, and regulatory differences across Companion, Equine, Food Animal, and Avian patients.",
+        filename: "VetDose3D_Species_Compare_Contrast_Guide.html",
+        stats: [
+          { value: items.length + " Cases", label: unlocked ? "Full Case Bank" : "Free Preview" },
+          { value: "7 Species", label: "Cross-Species Matrix" },
+          { value: "High-Yield", label: "NAVLE / NAPLEX Traps" }
+        ],
+        bodyHtml: `
+          <div class="sec-head"><span class="sec-num">01</span><h2>Side-by-Side Species Pharmacology Comparisons</h2></div>
+          <div class="card-grid">${cardsHtml}</div>
+        `
+      });
+    }
+
+    window.downloadProOSCEStudyGuide = function(speciesKey) {
+      if (!vdSafeIsPro()) {
+        if (typeof promptUpgradeForLockedFeature === "function") {
+          promptUpgradeForLockedFeature("University Pro OSCE Study Guide Export", true);
+        }
+        return;
+      }
+      const sp = (typeof speciesDatabase !== "undefined" && speciesDatabase[speciesKey]) ? speciesDatabase[speciesKey] : null;
+      if (!sp) return;
+      const meds = sp.medications || [];
+
+      const landmarksRows = (sp.hotspots || []).map(h => `
+        <tr>
+          <td><span class="pill">${vdEsc(h.route)}</span></td>
+          <td><strong>${vdEsc(h.label)}</strong></td>
+          <td>${vdEsc(h.desc)}</td>
+        </tr>
+      `).join("");
+
+      const medCards = meds.map((m, i) => `
+        <div class="med-card">
+          <div class="med-card-top">
+            <div class="med-title">${i + 1}. ${vdEsc(m.name)}</div>
+            <div class="pill-row">
+              <span class="pill">${vdEsc(m.routeFull || m.route)}</span>
+              <span class="pill pill-slate">${vdEsc(m.drugClass || "Veterinary Agent")}</span>
+            </div>
+          </div>
+          ${m.rationale ? `<div class="callout-info"><strong>💉 OSCE Administration Rationale:</strong> ${vdEsc(m.rationale)}</div>` : ""}
+          ${(m.contraindicationSummary || m.contraExplain) ? `<div class="callout-warn"><strong>⚠️ Species Contraindication / Trap:</strong> ${vdEsc(m.contraindicationSummary || m.contraExplain)}</div>` : ""}
+          ${m.reference ? `<div class="ref-line">📚 Reference: ${vdEsc(m.reference)}</div>` : ""}
+        </div>
+      `).join("");
+
+      const pearlRows = (typeof SPECIES_COMPARE_CONTRAST_BANK !== "undefined" ? SPECIES_COMPARE_CONTRAST_BANK : []).map((item, i) => `
+        <tr>
+          <td><strong>${i + 1}. ${vdEsc(item.drug)}</strong></td>
+          <td>${vdEsc(item.pairLabel)}</td>
+          <td>${item.pearl}</td>
+        </tr>
+      `).join("");
+
+      openStyledStudyGuideModal({
+        theme: "gold",
+        badge: "★ UNIVERSITY PRO • OSCE & 3D DOSING WORKBENCH GUIDE",
+        title: sp.label + " — University Pro OSCE Study Guide",
+        subtitle: "Institutional clinical skills reference combining 3-point OSCE checklists, 3D landmarks, formulary alerts, and cross-species pearls.",
+        filename: "VetDose3D_UNIVERSITY_PRO_OSCE_" + speciesKey.toUpperCase() + ".html",
+        stats: [
+          { value: sp.label, label: "Species OSCE Focus" },
+          { value: meds.length + " Drugs", label: "Complete Formulary" },
+          { value: "3-Point", label: "OSCE Grading Protocol" },
+          { value: "Gold Tier", label: "University Pro" }
+        ],
+        bodyHtml: `
+          <div class="sec-head"><span class="sec-num">01</span><h2>University Pro 3-Point OSCE Protocol</h2></div>
+          <div class="checklist-box">
+            <div class="checklist-step"><strong>Point 1 • Instrument</strong><br>Select the exact dosage device (Syringe, Tablet Counter, Ophthalmic Dropper, or Otic Applicator).</div>
+            <div class="checklist-step"><strong>Point 2 • Measurement</strong><br>Calculate mg/kg dose and physically draw exact mL volume or count exact tablets.</div>
+            <div class="checklist-step"><strong>Point 3 • Landmark &amp; Safety</strong><br>Administer onto the exact 3D anatomical site and verify contraindications &amp; WDI.</div>
+          </div>
+          <div class="sec-head"><span class="sec-num">02</span><h2>3D Anatomical Landmarks (${vdEsc(sp.label)})</h2></div>
+          <table class="pro-table">
+            <thead><tr><th style="width:110px;">Route</th><th style="width:220px;">Landmark</th><th>OSCE Technique</th></tr></thead>
+            <tbody>${landmarksRows}</tbody>
+          </table>
+          <div class="sec-head"><span class="sec-num">03</span><h2>Formulary OSCE Study Cards (${meds.length} Medications)</h2></div>
+          <div class="card-grid">${medCards}</div>
+          <div class="sec-head"><span class="sec-num">04</span><h2>Cross-Species Compare &amp; Contrast High-Yield Pearls</h2></div>
+          <table class="pro-table">
+            <thead><tr><th style="width:210px;">Medication</th><th style="width:180px;">Species Pair</th><th>Board Pearl</th></tr></thead>
+            <tbody>${pearlRows}</tbody>
+          </table>
+        `
+      });
+    };
+
+    window.downloadBoardExamTranscript = function() {
+      if (typeof boardExamState === "undefined" || !boardExamState.lastResult) return;
+      const res = boardExamState.lastResult;
+      const studentName = (typeof userAccount !== "undefined" && userAccount && userAccount.name) ? userAccount.name : "University Pro Student";
+      const studentEmail = (typeof userAccount !== "undefined" && userAccount && userAccount.email) ? userAccount.email : "university-pro@vetdose3d.com";
+
+      const domainCards = Object.keys(res.domains || {}).map(cat => {
+        const d = res.domains[cat];
+        const dpct = Math.round((d.correct / d.total) * 100);
+        return `
+          <div style="margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; font-size:13px;">
+              <strong>${vdEsc(cat)}</strong>
+              <span><strong>${d.correct} / ${d.total}</strong> (${dpct}%)</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${dpct}%;"></div></div>
+          </div>
+        `;
+      }).join("");
+
+      const reviewCards = (boardExamState.questions || []).map((q, idx) => {
+        const chosen = boardExamState.answers[idx];
+        const isRight = chosen === q.correct;
+        return `
+          <div class="med-card" style="border-left-color:${isRight ? "#16a34a" : "#dc2626"};">
+            <div class="med-card-top">
+              <div class="med-title">Q${idx + 1}. ${vdEsc(q.category)} — ${vdEsc(q.speciesLabel)}</div>
+              <span class="pill ${isRight ? "pill-ok" : "pill-err"}">${isRight ? "PASS" : "MISSED"}${boardExamState.flagged && boardExamState.flagged[idx] ? " • FLAGGED" : ""}</span>
+            </div>
+            <div style="font-size:13.5px; font-weight:700; margin-bottom:6px;">${vdEsc(q.prompt)}</div>
+            <div style="font-size:12.5px;"><strong>Your Answer:</strong> ${vdEsc(typeof chosen === "number" ? q.options[chosen] : "No Answer Selected")}</div>
+            <div style="font-size:12.5px; color:#166534;"><strong>Correct Answer:</strong> ${vdEsc(q.options[q.correct])}</div>
+            <div class="callout-pearl"><strong>Rationale:</strong> ${vdEsc(q.explain)}</div>
+            <div class="ref-line">📚 ${vdEsc(q.ref)}</div>
+          </div>
+        `;
+      }).join("");
+
+      openStyledStudyGuideModal({
+        theme: "gold",
+        badge: "★ UNIVERSITY PRO • OFFICIAL MOCK BOARD TRANSCRIPT",
+        title: "Board Exam & OSCE Performance Transcript",
+        subtitle: studentName + " (" + studentEmail + ") • " + res.track + " • Completed " + res.completedAtStr,
+        filename: "VetDose3D_BoardExam_Transcript_" + res.pct + "pct.html",
+        stats: [
+          { value: res.pct + "%", label: res.passed ? "BOARD-READY PASS" : "REVIEW NEEDED" },
+          { value: res.correct + " / " + res.total, label: "Questions Correct" },
+          { value: vdSafeFormatTime(res.elapsedSec), label: "Time Elapsed" },
+          { value: res.speciesScope === "all" ? "All 7 Species" : String(res.speciesScope || "").toUpperCase(), label: "Exam Scope" }
+        ],
+        bodyHtml: `
+          <div class="sec-head"><span class="sec-num">01</span><h2>Domain Performance Breakdown</h2></div>
+          <div class="med-card">${domainCards}</div>
+          <div class="sec-head"><span class="sec-num">02</span><h2>Question-by-Question Review &amp; Rationales</h2></div>
+          <div class="card-grid">${reviewCards}</div>
+        `
+      });
+    };
+
+    window.downloadRxSigStudySheet = function() {
+      if (!vdSafeIsPro()) {
+        if (typeof promptUpgradeForLockedFeature === "function") {
+          promptUpgradeForLockedFeature("University Pro Rx & Sig Study Sheet Export", true);
+        }
+        return;
+      }
+      const sigList = typeof VET_SIG_CHEAT_SHEET !== "undefined" ? VET_SIG_CHEAT_SHEET : [];
+      const rxList = typeof RX_VERIFY_CASES !== "undefined" ? RX_VERIFY_CASES : [];
+
+      const sigRows = sigList.map(([abbr, meaning]) => `
+        <tr><td><strong style="font-family:ui-monospace,monospace; color:#0f2547;">${vdEsc(abbr)}</strong></td><td>${vdEsc(meaning)}</td></tr>
+      `).join("");
+
+      const rxCards = rxList.map((c, i) => {
+        const isApprove = String(c.verdict || "").includes("APPROVE");
+        return `
+          <div class="med-card" style="border-left-color:${isApprove ? "#0d9488" : "#dc2626"};">
+            <div class="med-card-top">
+              <div class="med-title">${i + 1}. ${vdEsc(c.drug)} (${vdEsc(c.rxNum)})</div>
+              <span class="pill ${isApprove ? "pill-ok" : "pill-err"}">${vdEsc(c.verdict)}</span>
+            </div>
+            <div style="font-size:12.5px; color:#334155;"><strong>Patient:</strong> ${vdEsc(c.patient)} • <strong>Qty:</strong> ${vdEsc(c.qty)}</div>
+            <div class="callout-info" style="font-family:ui-monospace,monospace;"><strong>SIG:</strong> ${vdEsc(c.sig)}</div>
+            <div class="${isApprove ? "callout-pearl" : "callout-warn"}"><strong>Clinical Audit Rationale:</strong> ${vdEsc(c.rationale)}</div>
+            <div class="callout-pearl"><strong>💬 Counseling Pearl:</strong> ${vdEsc(c.counseling)}</div>
+            <div class="ref-line">📚 Reference: ${vdEsc(c.ref)}</div>
+          </div>
+        `;
+      }).join("");
+
+      openStyledStudyGuideModal({
+        theme: "teal",
+        badge: "★ UNIVERSITY PRO • PHARMACY RX & SIG LABEL GUIDE",
+        title: "Veterinary Rx Verification & Sig Decoder Guide",
+        subtitle: "Master veterinary prescription shorthand, dispensing error interception, species drug safety, and FARAD/AMDUCA compliance.",
+        filename: "VetDose3D_Pro_Rx_and_Sig_Study_Guide.html",
+        stats: [
+          { value: sigList.length + " Codes", label: "Veterinary Sig Table" },
+          { value: rxList.length + " Cases", label: "Rx Error Audit Labels" },
+          { value: "AMDUCA", label: "FARAD & Safety Checks" }
+        ],
+        bodyHtml: `
+          <div class="sec-head"><span class="sec-num">01</span><h2>Veterinary Sig Abbreviation Reference</h2></div>
+          <table class="pro-table">
+            <thead><tr><th style="width:180px;">Abbreviation</th><th>Plain-Language Meaning</th></tr></thead>
+            <tbody>${sigRows}</tbody>
+          </table>
+          <div class="sec-head"><span class="sec-num">02</span><h2>Prescription Verification Audit Cases (${rxList.length} Scripts)</h2></div>
+          <div class="card-grid">${rxCards}</div>
+        `
+      });
+    };
+
+    window.downloadErCrashCartGuide = function() {
+      if (!vdSafeIsPro()) {
+        if (typeof promptUpgradeForLockedFeature === "function") {
+          promptUpgradeForLockedFeature("University Pro ER Crash-Cart & Antidote Study Guide", true);
+        }
+        return;
+      }
+      const antidotes = typeof ER_ANTIDOTE_REF_LIST !== "undefined" ? ER_ANTIDOTE_REF_LIST : [];
+      const erCases = typeof ER_CRASH_CART_CASES !== "undefined" ? ER_CRASH_CART_CASES : [];
+
+      const antidoteRows = antidotes.map(([tox, ant]) => `
+        <tr><td><strong>${vdEsc(tox)}</strong></td><td>${vdEsc(ant)}</td></tr>
+      `).join("");
+
+      const erCards = erCases.map((c, idx) => `
+        <div class="med-card">
+          <div class="med-card-top">
+            <div class="med-title">${idx + 1}. ${vdEsc(c.species)} — ${vdEsc(c.patient)}</div>
+            <span class="pill pill-err">${vdEsc(c.tag)}</span>
+          </div>
+          <div style="font-size:13px; color:#334155;"><strong>Presentation:</strong> ${vdEsc(c.presentation)}</div>
+          <div class="callout-warn"><strong>🚨 First-Line Crash-Cart Agent:</strong> ${vdEsc(c.step1Options[c.step1Correct])}</div>
+          <div class="callout-info"><strong>💉 Rapid-Draw Dose / Delivery Check:</strong> ${vdEsc(c.step2Options[c.step2Correct])}</div>
+          <div class="callout-pearl"><strong>⚡ Stabilization Pearl:</strong> ${vdEsc(c.stabilizationPearl)}</div>
+          <div class="ref-line">📚 Reference: ${vdEsc(c.ref)}</div>
+        </div>
+      `).join("");
+
+      openStyledStudyGuideModal({
+        theme: "crimson",
+        badge: "★ UNIVERSITY PRO • ER CRASH-CART & ANTIDOTE REFERENCE",
+        title: "Emergency Crash-Cart, RECOVER CPR & Antidote Guide",
+        subtitle: "Rapid-response toxicology protocols, reversal agents, RECOVER cardiopulmonary resuscitation dosing, and acute stabilization pearls.",
+        filename: "VetDose3D_Pro_ER_CrashCart_Antidote_Guide.html",
+        stats: [
+          { value: antidotes.length + " Agents", label: "Quick Antidote Table" },
+          { value: erCases.length + " Drills", label: "2-Stage ER Scenarios" },
+          { value: "RECOVER", label: "CPR & Toxicology Aligned" }
+        ],
+        bodyHtml: `
+          <div class="sec-head"><span class="sec-num">01</span><h2>High-Yield Antidote &amp; RECOVER CPR Quick Reference</h2></div>
+          <table class="pro-table">
+            <thead><tr><th style="width:240px;">Emergency / Toxin</th><th>First-Line Antidote &amp; Study Dosing</th></tr></thead>
+            <tbody>${antidoteRows}</tbody>
+          </table>
+          <div class="sec-head"><span class="sec-num">02</span><h2>Emergency Crash-Cart Triage Scenarios (${erCases.length} Cases)</h2></div>
+          <div class="card-grid">${erCards}</div>
+        `
+      });
+    };
+
+    window.downloadStudyGuide = function(speciesKey) {
+      openSpeciesStyledStudyGuide(speciesKey || (typeof appState !== "undefined" ? appState.species : "dog"), false);
+    };
+
+    function renderStyledStudyGuidesCenter() {
+      const sidebar = document.getElementById("labSidebar");
+      if (!sidebar) return;
+
+      const spKey = (typeof appState !== "undefined" && appState.species) ? appState.species : "dog";
+      const sp = (typeof speciesDatabase !== "undefined" && speciesDatabase[spKey]) ? speciesDatabase[spKey] : null;
+      const spLabel = sp ? sp.label : "Selected Species";
+      const medCount = sp && sp.medications ? sp.medications.length : 0;
+      const deckLen = (typeof appState !== "undefined" && Array.isArray(appState.deck) && appState.deck.length) ? appState.deck.length : medCount;
+      const isPro = vdSafeIsPro();
+      const hasExamResult = typeof boardExamState !== "undefined" && Boolean(boardExamState.lastResult);
+
+      sidebar.innerHTML = `
+        <div id="vdStyledGuidesRoot">
+          <div class="clin-card">
+            <span style="background:rgba(56,189,248,0.16); color:#38bdf8; border:1px solid #0284c7; padding:2px 9px; border-radius:999px; font-size:0.7rem; font-weight:800;">
+              📘 PRINT-READY COLOR STUDY GUIDES
+            </span>
+            <h3 style="color:#ffffff; font-size:1.08rem; margin-top:6px;">VetDose 3D Study Guide Studio</h3>
+            <p style="font-size:0.8rem; color:#cbd5e1; margin-top:4px; line-height:1.45;">
+              Preview full-color, textbook-grade study handouts right in your browser—then click <strong>Print / Save as PDF</strong> or download the formatted <code>.html</code> guide.
+            </p>
+          </div>
+
+          <div class="vd-guide-option">
+            <h4>
+              <span>🧬 ${vdEsc(spLabel)} Formulary Guide</span>
+              <span style="font-size:0.72rem; color:#38bdf8; font-weight:800;">${medCount} Meds</span>
+            </h4>
+            <p>Color-coded 3D anatomical landmarks table, administration rationales, red species-trap alerts, drug interactions, and references.</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn-primary" style="background:#0284c7; padding:8px 12px; font-size:0.8rem; flex:1;" onclick="openSpeciesStyledStudyGuide('${spKey}', false)">
+                📘 Open Full ${vdEsc(spLabel)} Guide
+              </button>
+              <button class="deck-btn" style="border-color:#38bdf8; color:#bae6fd;" onclick="openSpeciesStyledStudyGuide('${spKey}', true)">
+                Active Deck (${deckLen})
+              </button>
+            </div>
+          </div>
+
+          <div class="vd-guide-option">
+            <h4>
+              <span>⚖️ Species Compare &amp; Contrast Guide</span>
+              <span style="font-size:0.72rem; color:#4ade80; font-weight:800;">${vdSafeIsPaid() ? "Full Bank" : "3 Free Preview"}</span>
+            </h4>
+            <p>Side-by-side color comparisons of high-yield cross-species board traps (Cat Prednisolone vs. Dog Prednisone, Xylazine, Copper, Monensin, MDR1).</p>
+            <button class="btn-primary" style="background:#0284c7; padding:8px 12px; font-size:0.8rem; width:100%;" onclick="openSpeciesCompareStyledGuide()">
+              📘 Open Cross-Species Comparison Guide
+            </button>
+          </div>
+
+          <div class="vd-guide-option gold">
+            <h4>
+              <span style="color:#facc15;">★ University Pro Clinical Guides</span>
+              <span style="font-size:0.7rem; color:#fde68a; font-weight:800;">${isPro ? "UNLOCKED" : "PRO TIER"}</span>
+            </h4>
+            <p>Gold-edition OSCE study packets, Rx &amp; Sig verification manuals, and crimson ER Crash-Cart &amp; Antidote quick-reference handouts.</p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
+              <button class="deck-btn" style="border-color:#eab308; color:#fde047; padding:7px 8px;" onclick="downloadProOSCEStudyGuide('${spKey}')">
+                ★ OSCE Guide
+              </button>
+              <button class="deck-btn" style="border-color:#14b8a6; color:#99f6e4; padding:7px 8px;" onclick="downloadRxSigStudySheet()">
+                🏷️ Rx &amp; Sig Guide
+              </button>
+              <button class="deck-btn" style="border-color:#ef4444; color:#fca5a5; padding:7px 8px;" onclick="downloadErCrashCartGuide()">
+                🚨 ER Antidotes
+              </button>
+              <button class="deck-btn" style="border-color:#facc15; color:#fef08a; padding:7px 8px;" onclick="${hasExamResult ? "downloadBoardExamTranscript()" : "openBoardExamTabFromGuides()"}">
+                ⏱️ ${hasExamResult ? "Last Transcript" : "Board Exam"}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    (function wireStyledStudyGuidesAndCleanup() {
+      let onGuidesTab = false;
+      const prevSetLabMode = typeof setLabMode === "function" ? setLabMode : null;
+      const prevRenderLabSidebar = typeof renderLabSidebar === "function" ? renderLabSidebar : null;
+      const prevOpenLab = typeof openLab === "function" ? openLab : null;
+
+      if (prevOpenLab) {
+        window.openLab = function(mode, species) {
+          onGuidesTab = (mode === "guides");
+          const out = prevOpenLab(mode, species);
+          if (onGuidesTab) renderStyledStudyGuidesCenter();
+          removeRepetitiveLabStudyGuideBtn();
+          return out;
+        };
+      }
+
+      if (prevSetLabMode) {
+        window.setLabMode = function(mode, btn) {
+          onGuidesTab = (mode === "guides");
+          if (onGuidesTab) {
+            prevSetLabMode("guides", btn);
+            const instr = document.getElementById("viewerInstruction");
+            if (instr) {
+              instr.textContent = "VetDose 3D Study Guide Studio • Preview, print to PDF, or download full-color clinical study handouts.";
+            }
+            renderStyledStudyGuidesCenter();
+            removeRepetitiveLabStudyGuideBtn();
+            return;
+          }
+          prevSetLabMode(mode, btn);
+          removeRepetitiveLabStudyGuideBtn();
+        };
+      }
+
+      if (prevRenderLabSidebar) {
+        window.renderLabSidebar = function() {
+          if (onGuidesTab) {
+            renderStyledStudyGuidesCenter();
+            removeRepetitiveLabStudyGuideBtn();
+            return;
+          }
+          prevRenderLabSidebar();
+          removeRepetitiveLabStudyGuideBtn();
+        };
+      }
+
+      const labView = document.getElementById("view-lab");
+      if (labView) {
+        const obs = new MutationObserver(() => removeRepetitiveLabStudyGuideBtn());
+        obs.observe(labView, { childList: true, subtree: true });
+      }
+      setTimeout(removeRepetitiveLabStudyGuideBtn, 150);
+    })();
+
+    if (typeof renderAuthHeader === "function") renderAuthHeader();
+    if (typeof initHeroShowcase === "function") initHeroShowcase();
   </script>
 
   <!-- CONTACT VETDOSE 3D POPUP MODAL (UNIVERSITY & UNIVERSITY PRO) -->
