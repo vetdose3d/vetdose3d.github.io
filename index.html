@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VetDose 3D — Veterinary Pharmacy Study &amp; Board-Prep Simulation | vetdose3d.com</title>
-  <link rel="icon" href="/favicon.jpg" />
+  <link rel="icon" href="favicon.jpg" />
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.4.0/model-viewer.min.js"></script>
   <!-- Optional: Google Identity Services SDK for Live Google OAuth -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -22,7 +22,7 @@
       --text-main: #0f172a;
       --text-muted: #475569;
     }
-   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+ * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
     html { scroll-behavior: smooth; }
     body { background: var(--bg-cream); color: var(--text-main); line-height: 1.5; }
 
@@ -8073,12 +8073,16 @@ if ((activeLabTabOverride === "pro_tray" || activeLabTabOverride === "math" || a
           <div style="display:flex; justify-content:space-between; gap:8px; margin-top:14px;">
             <button class="deck-btn" onclick="stepErCase(-1)">← Previous Case</button>
             <button class="btn-primary" style="background:#dc2626; padding:8px 14px; font-size:0.84rem;" onclick="stepErCase(1)">
-              ${erCartState.step2Done ? "Next ER Case →" : "Skip Case →"}
+            ${erCartState.step2Done ? "Next ER Case →" : "Skip Case →"}
             </button>
           </div>
         </div>
       `;
     }
+
+    // Initialize UI (Google Sign-In + 3D GLB Models)
+    renderAuthHeader();
+    initHeroShowcase();
   </script>
 
   <!-- CONTACT VETDOSE 3D POPUP MODAL (UNIVERSITY & UNIVERSITY PRO) -->
