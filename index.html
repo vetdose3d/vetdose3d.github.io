@@ -9084,15 +9084,6 @@ function setupProStudyTabs() {
         line2Order.forEach(btn => row2.appendChild(btn));
       }
 
-        const headerContainer = tabBar.parentElement || labView;
-        headerContainer.querySelectorAll("button, a, span").forEach(el => {
-          if (el.closest("#labSidebar") || el.closest("#vdStyledGuidesRoot")) return;
-          if (/university\s*pro/i.test(el.textContent || "") && !el.closest(".vd-tab-row")) {
-            el.style.setProperty("display", "none", "important");
-          }
-        });
-      }
-
       if (prevSetLabMode) {
         window.setLabMode = function(mode, btn) {
           setupProStudyTabs();
@@ -9122,7 +9113,7 @@ function setupProStudyTabs() {
           if (labView) {
             labView.querySelectorAll('.lab-tab[data-tab="guides"], .lab-tab[data-tab="pro_guides"]').forEach(t => t.classList.remove("active"));
           }
-          prevSetLabMode(mode, btn);
+prevSetLabMode(mode, btn);
           setupProStudyTabs();
           removeRepetitiveLabStudyGuideBtn();
         };
