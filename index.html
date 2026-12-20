@@ -5711,7 +5711,7 @@ if (mode === "picker") {
       sidebar.appendChild(panel);
     }
 
-    (function upgradeLabTabsForProAndSpeciesQuiz() {
+(function upgradeLabTabsForProAndSpeciesQuiz() {
       let activeLabTabOverride = "tray";
       const origSetLabMode = typeof setLabMode === "function" ? setLabMode : null;
       const origRenderLabSidebar = typeof renderLabSidebar === "function" ? renderLabSidebar : null;
@@ -5749,7 +5749,7 @@ if (mode === "picker") {
             return;
           }
 
-if (mode === "rx_lab") {
+          if (mode === "rx_lab") {
             if (!isUniversityProMember()) {
               promptUpgradeForLockedFeature("University Pro Rx & Sig Label Verification Lab", true);
               return;
@@ -5814,7 +5814,9 @@ if (mode === "rx_lab") {
         };
       }
 
-if ((activeLabTabOverride === "pro_tray" || activeLabTabOverride === "math" || activeLabTabOverride === "board_exam" || activeLabTabOverride === "rx_lab") && !isUniversityProMember()) {
+      if (origRenderLabSidebar) {
+        window.renderLabSidebar = function() {
+          if ((activeLabTabOverride === "pro_tray" || activeLabTabOverride === "math" || activeLabTabOverride === "board_exam" || activeLabTabOverride === "rx_lab") && !isUniversityProMember()) {
             activeLabTabOverride = "tray";
             if (typeof appState !== "undefined") {
               appState.pro3dMode = false;
