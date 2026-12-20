@@ -9082,6 +9082,19 @@ function setupProStudyTabs() {
 
         line1Order.forEach(btn => row1.appendChild(btn));
         line2Order.forEach(btn => row2.appendChild(btn));
+
+        /* Hide any standalone "University Pro" label/badge in the tab bar area only */
+        const tabParent = wrap.parentElement;
+        if (tabParent) {
+          tabParent.querySelectorAll("span, div, p, label, small, strong, button").forEach(el => {
+            if (el === wrap || el.contains(wrap) || el.closest(".vd-tab-rows-wrap")) return;
+            if (el.closest("#labSidebar") || el.querySelector("model-viewer, #labSidebar, .lab-tab")) return;
+            const txt = (el.textContent || "").trim();
+            if (/^[\s★⭐🎓]*university\s*pro\b/i.test(txt) && txt.length < 55) {
+              el.style.display = "none";
+            }
+          });
+        }
       }
 
       if (prevSetLabMode) {
