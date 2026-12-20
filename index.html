@@ -8886,48 +8886,95 @@ if ((activeLabTabOverride === "pro_tray" || activeLabTabOverride === "math" || a
         };
       }
 
-function setupProStudyTabs() {
-        if (!document.getElementById("vdTwoRowTabsCss")) {
-          const st = document.createElement("style");
+let activeGuideMode = null;
+
+      function renderGuidesTabView(isProMode) {
+        renderStyledStudyGuidesCenter();
+        if (isProMode) {
+          const root = document.getElementById("vdStyledGuidesRoot");
+          const goldCard = root ? root.querySelector(".vd-guide-option.gold") : null;
+          const introCard = root ? root.querySelector(".clin-card") : null;
+          if (root && goldCard && introCard) {
+            introCard.insertAdjacentElement("afterend", goldCard);
+            const heading = introCard.querySelector("h3");
+            if (heading) heading.textContent = "★ University Pro Study Guides";
+          }
+        }
+      }
+
+      function setupProStudyTabs() {
+        let st = document.getElementById("vdTwoRowTabsCss");
+        if (!st) {
+          st = document.createElement("style");
           st.id = "vdTwoRowTabsCss";
-          st.textContent = `
-            .vd-two-row-tabbar {
-              display: flex !important;
-              flex-direction: column !important;
-              align-items: stretch !important;
-              gap: 8px !important;
-              width: 100%;
-            }
-            .vd-tab-row {
-              display: flex;
-              flex-wrap: wrap;
-              align-items: center;
-              gap: 6px;
-            }
-            .vd-tab-row-pro {
-              padding-top: 7px;
-              border-top: 1px dashed rgba(234, 179, 8, 0.4);
-            }
-            .vd-pro-row-label {
-              display: inline-flex;
-              align-items: center;
-              gap: 5px;
-              background: linear-gradient(135deg, #ca8a04, #facc15);
-              color: #0f172a;
-              font-size: 0.72rem;
-              font-weight: 900;
-              letter-spacing: 0.5px;
-              text-transform: uppercase;
-              padding: 5px 11px;
-              border-radius: 999px;
-              pointer-events: none;
-              user-select: none;
-              white-space: nowrap;
-              margin-right: 4px;
-            }
-          `;
           document.head.appendChild(st);
         }
+        st.textContent = `
+          .vd-two-row-tabbar {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 8px !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            flex: 1 1 100% !important;
+          }
+          .vd-tab-row {
+            display: flex !important;
+            flex-wrap: nowrap !important;
+            align-items: stretch !important;
+            gap: 6px !important;
+            width: 100% !important;
+          }
+          .vd-tab-row-pro {
+            padding-top: 7px;
+            border-top: 1px dashed rgba(234, 179, 8, 0.4);
+          }
+          .vd-tab-row .lab-tab {
+            flex: 1 1 0 !important;
+            min-width: 0 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            text-align: center !important;
+            padding: 7px 8px !important;
+            min-height: 38px !important;
+            line-height: 1.2 !important;
+            font-size: 0.78rem !important;
+            white-space: normal !important;
+            margin: 0 !important;
+          }
+          .vd-pro-row-label {
+            flex: 0 0 auto !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 5px;
+            background: linear-gradient(135deg, #ca8a04, #facc15);
+            color: #0f172a;
+            font-size: 0.72rem;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            padding: 0 12px;
+            min-height: 38px;
+            border-radius: 999px;
+            pointer-events: none;
+            user-select: none;
+            white-space: nowrap;
+          }
+          .vd-hidden-tabs {
+            display: none !important;
+          }
+          @media (max-width: 980px) {
+            .vd-tab-row {
+              flex-wrap: wrap !important;
+            }
+            .vd-tab-row .lab-tab {
+              flex: 1 1 140px !important;
+            }
+          }
+        `;
 
         const labView = document.getElementById("view-lab");
         if (!labView) return;
@@ -8957,11 +9004,27 @@ function setupProStudyTabs() {
 
         /* Line 2: University Pro Tabs */
         const proTrayTab =
-          pick((t, m) => /pro[_-]?tray|pro[_-]?study|pro[_-]?guide|protray/.test(m)) ||
-          pick((t, m) => /\bpro\b|gold|univ/.test(m) && /tray|guide/.test(m)) ||
+          pick((t, m) => /pro[_-]?tray|pro[_-]?study|protray/.test(m) && t.getAttribute("data-tab") !== "pro_guides") ||
+          pick((t, m) => /\bpro\b|gold|univ/.test(m) && /tray/.test(m)) ||
           pick((t, m) => /tray/.test(m) && tabs.some(o => o !== t && /study|3d|route|admin|landmark/.test(o.dataset.vdOrigMeta || "")));
 
-        const doseMathTab = pick((t, m) => /dose[_-]?math|dosing|math|calc|workbench/.test(m));
+        let proGuidesTab = pick((t, m) => t.getAttribute("data-tab") === "pro_guides");
+        if (!proGuidesTab) {
+          proGuidesTab = document.createElement("button");
+          proGuidesTab.type = "button";
+          proGuidesTab.className = proTrayTab
+            ? proTrayTab.className.replace(/\bactive\b/g, "").trim()
+            : "lab-tab";
+          proGuidesTab.setAttribute("data-tab", "pro_guides");
+          proGuidesTab.setAttribute("onclick", "setLabMode('pro_guides', this)");
+          proGuidesTab.dataset.vdOrigMeta = "pro_guides | setlabmode('pro_guides', this) | lab-tab | pro study guide";
+          claimed.add(proGuidesTab);
+        } else {
+          proGuidesTab.setAttribute("data-tab", "pro_guides");
+          proGuidesTab.setAttribute("onclick", "setLabMode('pro_guides', this)");
+        }
+
+        const doseMathTab = pick((t, m) => /dose[_-]?math|math|calc/.test(m));
         const boardExamTab = pick((t, m) => /board|exam|navle|naplex/.test(m));
         const rxSigTab = pick((t, m) => /\brx\b|rx[_-]|sig|label/.test(m));
         const erCartTab = pick((t, m) => /(^|[^a-z])er([^a-z]|$)|er[_-]?cart|crash|antidote|triage/.test(m));
@@ -8986,14 +9049,14 @@ function setupProStudyTabs() {
         const interTab = pick((t, m) => /inter/.test(m));
         const compareTab = pick((t, m) => /compare|contrast|scc|species/.test(m));
         const studyTray3dTab =
-          pick((t, m) => /3d|tray|study|route|admin|landmark|explore|learn/.test(m)) ||
-          pick(() => true);
+          pick((t, m) => !/osce|university\s*pro/.test(m) && /3d|tray|study|route|admin|landmark|explore|learn/.test(m)) ||
+          pick((t, m) => !/osce|university\s*pro/.test(m));
 
         /* Apply Exact Tab Labels */
         const rename = (el, label) => {
           if (!el) return;
           if (el.textContent.trim() !== label) el.textContent = label;
-          el.style.display = "";
+          el.style.removeProperty("display");
         };
 
         rename(studyTray3dTab, "Study Tray & 3D");
@@ -9003,13 +9066,14 @@ function setupProStudyTabs() {
         rename(interTab, "Interactions");
         rename(compareTab, "Species Compare and Contrast");
 
-        rename(proTrayTab, "Pro Study Tray & Guide");
+        rename(proTrayTab, "Pro Study Tray");
+        rename(proGuidesTab, "Pro Study Guide");
         rename(doseMathTab, "Dose Math");
         rename(boardExamTab, "Board Exam Simulator");
         rename(rxSigTab, "Rx & Sig Lab");
         rename(erCartTab, "ER Crash-Cart");
 
-        /* Build / Reuse Row 1 and Row 2 */
+        /* Build / Reuse Row 1, Row 2, and Hidden Holder for Removed Extra Tabs */
         let row1 = tabBar.querySelector(".vd-tab-row-core");
         if (!row1) {
           row1 = document.createElement("div");
@@ -9024,6 +9088,13 @@ function setupProStudyTabs() {
           tabBar.appendChild(row2);
         }
 
+        let hiddenHolder = tabBar.querySelector(".vd-hidden-tabs");
+        if (!hiddenHolder) {
+          hiddenHolder = document.createElement("div");
+          hiddenHolder.className = "vd-hidden-tabs";
+          tabBar.appendChild(hiddenHolder);
+        }
+
         let proLabel = row2.querySelector(".vd-pro-row-label");
         if (!proLabel) {
           proLabel = document.createElement("span");
@@ -9031,42 +9102,50 @@ function setupProStudyTabs() {
           proLabel.textContent = "★ University Pro";
         }
 
-        const leftoverCore = tabs.filter(t => !claimed.has(t) && !/\bpro\b|pro[_-]|gold|univ/.test(t.dataset.vdOrigMeta || ""));
-        const leftoverPro = tabs.filter(t => !claimed.has(t) && /\bpro\b|pro[_-]|gold|univ/.test(t.dataset.vdOrigMeta || ""));
-
-        const line1Order = [studyTray3dTab, guidesTab, chooseMedsTab, contraTab, interTab, compareTab, ...leftoverCore].filter(Boolean);
-        const line2Order = [proTrayTab, doseMathTab, boardExamTab, rxSigTab, erCartTab, ...leftoverPro].filter(Boolean);
+        const line1Order = [studyTray3dTab, guidesTab, chooseMedsTab, contraTab, interTab, compareTab].filter(Boolean);
+        const line2Order = [proTrayTab, proGuidesTab, doseMathTab, boardExamTab, rxSigTab, erCartTab].filter(Boolean);
 
         line1Order.forEach(btn => row1.appendChild(btn));
         row2.appendChild(proLabel);
         line2Order.forEach(btn => row2.appendChild(btn));
+
+        /* Hide the extra "University Pro (Dosing & OSCE)" and any other unclaimed tab */
+        tabs.forEach(t => {
+          if (!claimed.has(t)) {
+            t.style.setProperty("display", "none", "important");
+            hiddenHolder.appendChild(t);
+          }
+        });
       }
 
       if (prevSetLabMode) {
         window.setLabMode = function(mode, btn) {
           setupProStudyTabs();
-          onGuidesTab = (mode === "guides");
+          const isGuideMode = (mode === "guides" || mode === "pro_guides");
+          onGuidesTab = isGuideMode;
+          activeGuideMode = isGuideMode ? mode : null;
           const labView = document.getElementById("view-lab");
 
-          if (onGuidesTab) {
+          if (isGuideMode) {
             try { prevSetLabMode("guides", btn); } catch (e) {}
             if (labView) {
               labView.querySelectorAll(".lab-tab").forEach(t => t.classList.remove("active"));
-              const activeGuidesBtn = btn || labView.querySelector('.lab-tab[data-tab="guides"]');
-              if (activeGuidesBtn) activeGuidesBtn.classList.add("active");
+              const activeBtn = btn || labView.querySelector('.lab-tab[data-tab="' + mode + '"]');
+              if (activeBtn) activeBtn.classList.add("active");
             }
             const instr = document.getElementById("viewerInstruction");
             if (instr) {
-              instr.textContent = "VetDose 3D Study Guide Studio • Preview, print to PDF, or download full-color clinical study handouts.";
+              instr.textContent = mode === "pro_guides"
+                ? "University Pro Study Guides • Preview, print to PDF, or download gold-edition OSCE, Rx & Sig, ER Crash-Cart, and Board Exam handouts."
+                : "VetDose 3D Study Guide Studio • Preview, print to PDF, or download full-color clinical study handouts.";
             }
-            renderStyledStudyGuidesCenter();
+            renderGuidesTabView(mode === "pro_guides");
             removeRepetitiveLabStudyGuideBtn();
             return;
           }
 
           if (labView) {
-            const gTab = labView.querySelector('.lab-tab[data-tab="guides"]');
-            if (gTab) gTab.classList.remove("active");
+            labView.querySelectorAll('.lab-tab[data-tab="guides"], .lab-tab[data-tab="pro_guides"]').forEach(t => t.classList.remove("active"));
           }
           prevSetLabMode(mode, btn);
           setupProStudyTabs();
@@ -9077,7 +9156,7 @@ function setupProStudyTabs() {
       if (prevRenderLabSidebar) {
         window.renderLabSidebar = function() {
           if (onGuidesTab) {
-            renderStyledStudyGuidesCenter();
+            renderGuidesTabView(activeGuideMode === "pro_guides");
             removeRepetitiveLabStudyGuideBtn();
             return;
           }
