@@ -9168,6 +9168,47 @@ prevSetLabMode(mode, btn);
       }, 150);
     })();
 
+/* ============================================================================
+       TEMPORARY EMAIL ACCESS GRANTS (AUTO-EXPIRES AFTER END DATE)
+       ============================================================================ */
+    const VD_TEMP_ACCESS_LIST = [
+      { email: "krause7@hawaii.edu", tier: "pro", expires: "2027-01-04" }
+    ];
+
+    function getActiveTempAccessGrant() {
+      const email = (typeof userAccount !== "undefined" && userAccount && userAccount.email)
+        ? String(userAccount.email).trim().toLowerCase()
+        : "";
+      if (!email) return null;
+
+      const now = Date.now();
+      return VD_TEMP_ACCESS_LIST.find(entry => {
+        if (!entry || !entry.email || !entry.expires) return false;
+        if (String(entry.email).trim().toLowerCase() !== email) return false;
+        const parts = String(entry.expires).split("-").map(Number);
+        if (parts.length !== 3) return false;
+        const expiryTime = new Date(parts[0], parts[1] - 1, parts[2], 23, 59, 59, 999).getTime();
+        return now <= expiryTime;
+      }) || null;
+    }
+
+    (function wireTempEmailAccess() {
+      const origIsPaid = typeof isPaidMember === "function" ? isPaidMember : null;
+      const origIsPro = typeof isUniversityProMember === "function" ? isUniversityProMember : null;
+
+      window.isPaidMember = function() {
+        const grant = getActiveTempAccessGrant();
+        if (grant && (grant.tier === "paid" || grant.tier === "pro")) return true;
+        return origIsPaid ? origIsPaid() : false;
+      };
+
+      window.isUniversityProMember = function() {
+        const grant = getActiveTempAccessGrant();
+        if (grant && grant.tier === "pro") return true;
+        return origIsPro ? origIsPro() : false;
+      };
+    })();
+
     if (typeof renderAuthHeader === "function") renderAuthHeader();
     if (typeof initHeroShowcase === "function") initHeroShowcase();
   </script>
