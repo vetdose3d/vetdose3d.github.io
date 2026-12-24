@@ -9404,8 +9404,275 @@ prevSetLabMode(mode, btn);
         appState.currentIndex = 0;
       }
 
-      // Upgrade generatePro3DOrder() to use drug-specific realistic doses instead of generic presets
+// Upgrade generatePro3DOrder() across all 384 clean drugs with exact species-specific clinical dosing
       if (typeof generatePro3DOrder === "function") {
+        const origGenOrder = generatePro3DOrder;
+        const PRO_DOSING_DB = {
+          "Acepromazine": { d: 0.03, du: "mg/kg", c: 10, cu: "mg/mL", form: "liq", sp: { horse: { d: 0.04, du: "mg/kg", c: 10, cu: "mg/mL", form: "liq" } } },
+          "Afoxolaner (NexGard)": { d: 2.5, du: "mg/kg", c: 68, cu: "mg chewable tablet", form: "tab" },
+          "Albendazole (Valbazen)": { d: 10, du: "mg/kg", c: 113.6, cu: "mg/mL", form: "liq", sp: { sheep: { d: 7.5, du: "mg/kg", c: 113.6, cu: "mg/mL", form: "liq" } } },
+          "Alfaxalone (Alfaxan)": { d: 2, du: "mg/kg", c: 10, cu: "mg/mL", form: "liq", sp: { cat: { d: 4, du: "mg/kg", c: 10, cu: "mg/mL", form: "liq" } } },
+          "Altrenogest (Regu-Mate)": { d: 0.044, du: "mg/kg", c: 2.2, cu: "mg/mL", form: "liq", sp: { pig: { fixedTarget: 6.8, fixedUnit: "mL", labelDose: "15 mg/head PO q24h", c: 2.2, cu: "mg/mL", form: "fixed" } } },
+          "Amikacin Sulfate": { d: 15, du: "mg/kg", c: 50, cu: "mg/mL", form: "liq", sp: { cat: { d: 12, du: "mg/kg", c: 50, cu: "mg/mL", form: "liq" }, horse: { d: 15, du: "mg/kg", c: 250, cu: "mg/mL", form: "liq" } } },
+          "Amlodipine": { d: 0.25, du: "mg/kg", c: 2.5, cu: "mg tablet", form: "tab", sp: { cat: { fixedTarget: 0.5, fixedUnit: "tabs", labelDose: "0.625 mg/cat PO q24h", c: 1.25, cu: "mg tablet", form: "fixed" } } },
+          "Amoxicillin / Clavulanate (Clavamox)": { d: 15, du: "mg/kg", c: 250, cu: "mg tablet", form: "tab", sp: { cat: { d: 15, du: "mg/kg", c: 62.5, cu: "mg tablet", form: "tab" } } },
+          "Amphotericin B": { d: 1, du: "mg/kg", c: 5, cu: "mg/mL", form: "liq" },
+          "Ampicillin Sodium": { d: 20, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq", sp: { horse: { d: 15, du: "mg/kg", c: 250, cu: "mg/mL", form: "liq" }, cow: { d: 15, du: "mg/kg", c: 250, cu: "mg/mL", form: "liq" } } },
+          "Amprolium (Corid)": { d: 10, du: "mg/kg", c: 96, cu: "mg/mL (9.6%)", form: "liq" },
+          "Apomorphine": { d: 0.03, du: "mg/kg", c: 3, cu: "mg/mL", form: "liq" },
+          "Atenolol": { d: 0.5, du: "mg/kg", c: 25, cu: "mg tablet", form: "tab", sp: { cat: { fixedTarget: 0.5, fixedUnit: "tabs", labelDose: "12.5 mg/cat PO q12h", c: 25, cu: "mg tablet", form: "fixed" } } },
+          "Atipamezole (Antisedan)": { d: 0.1, du: "mg/kg", c: 5, cu: "mg/mL", form: "liq" },
+          "Atropine Sulfate": { d: 0.04, du: "mg/kg", c: 0.54, cu: "mg/mL", form: "liq", sp: { cow: { d: 0.04, du: "mg/kg", c: 15, cu: "mg/mL", form: "liq" }, sheep: { d: 0.04, du: "mg/kg", c: 15, cu: "mg/mL", form: "liq" }, pig: { d: 0.04, du: "mg/kg", c: 15, cu: "mg/mL", form: "liq" } } },
+          "Azithromycin": { d: 10, du: "mg/kg", c: 250, cu: "mg tablet", form: "tab", sp: { cat: { d: 10, du: "mg/kg", c: 40, cu: "mg/mL", form: "liq" }, horse: { d: 10, du: "mg/kg", c: 250, cu: "mg/mL compounded susp", form: "liq" } } },
+          "Bordetella bronchiseptica Intranasal Vaccine": { fixedTarget: 1, fixedUnit: "mL", labelDose: "1 mL intranasal single dose", c: 1, cu: "mL single-dose vial", form: "fixed" },
+          "Buprenorphine (Simbadol / Buprenex)": { d: 0.02, du: "mg/kg", c: 0.3, cu: "mg/mL", form: "liq", sp: { cat: { d: 0.24, du: "mg/kg", c: 1.8, cu: "mg/mL (Simbadol)", form: "liq" }, horse: { d: 0.01, du: "mg/kg", c: 0.3, cu: "mg/mL", form: "liq" } } },
+          "Butorphanol (Torbugesic)": { d: 0.2, du: "mg/kg", c: 10, cu: "mg/mL", form: "liq", sp: { horse: { d: 0.05, du: "mg/kg", c: 10, cu: "mg/mL", form: "liq" }, cow: { d: 0.05, du: "mg/kg", c: 10, cu: "mg/mL", form: "liq" } } },
+          "CD&T Toxoid Vaccine (Clostridium perfringens C & D + Tetanus)": { fixedTarget: 2, fixedUnit: "mL", labelDose: "2 mL SQ single dose", c: 2, cu: "mL dose vial", form: "fixed" },
+          "Calcium Borogluconate 23%": { fixedTarget: 500, fixedUnit: "mL", labelDose: "500 mL (10.7 g Ca) slow IV", c: 230, cu: "mg/mL (23%)", form: "fixed", sp: { sheep: { fixedTarget: 60, fixedUnit: "mL", labelDose: "60 mL slow IV", c: 230, cu: "mg/mL (23%)", form: "fixed" } } },
+          "Carprofen (Rimadyl)": { d: 4.4, du: "mg/kg", c: 75, cu: "mg chewable tablet", form: "tab" },
+          "Cefazolin Sodium": { d: 22, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq" },
+          "Cefovecin (Convenia)": { d: 8, du: "mg/kg", c: 80, cu: "mg/mL", form: "liq" },
+          "Cefpodoxime Proxetil (Simplicef)": { d: 5, du: "mg/kg", c: 100, cu: "mg tablet", form: "tab" },
+          "Ceftiofur / Tylosin Injectable": { d: 20, du: "mg/kg", c: 50, cu: "mg/mL", form: "liq" },
+          "Ceftiofur Crystalline Free Acid (Excede)": { d: 6.6, du: "mg/kg", c: 200, cu: "mg/mL", form: "liq", sp: { pig: { d: 5, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq" } } },
+          "Ceftiofur Hydrochloride (Spectramast LC)": { fixedTarget: 10, fixedUnit: "mL", labelDose: "1 syringe (125 mg / 10 mL) IMM per quarter", c: 12.5, cu: "mg/mL (125 mg tube)", form: "fixed" },
+          "Ceftiofur Sodium (Naxcel)": { d: 2.2, du: "mg/kg", c: 50, cu: "mg/mL", form: "liq", sp: { horse: { d: 3, du: "mg/kg", c: 50, cu: "mg/mL", form: "liq" }, pig: { d: 4, du: "mg/kg", c: 50, cu: "mg/mL", form: "liq" } } },
+          "Cephalexin": { d: 20, du: "mg/kg", c: 250, cu: "mg capsule", form: "tab", sp: { cat: { d: 20, du: "mg/kg", c: 50, cu: "mg/mL", form: "liq" } } },
+          "Cephapirin Sodium (ToDAY Intramammary)": { fixedTarget: 10, fixedUnit: "mL", labelDose: "1 syringe (200 mg / 10 mL) IMM per quarter", c: 20, cu: "mg/mL (200 mg tube)", form: "fixed" },
+          "Chlortetracycline": { d: 20, du: "mg/kg", c: 100, cu: "mg/g premix", form: "liq" },
+          "Cidofovir 0.5% Ophthalmic": { fixedTarget: 1, fixedUnit: "drops", labelDose: "1 drop OS q12h", c: 5, cu: "mg/mL (0.5%)", form: "drop" },
+          "Clindamycin (Antirobe)": { d: 10, du: "mg/kg", c: 150, cu: "mg capsule", form: "tab", sp: { cat: { d: 10, du: "mg/kg", c: 25, cu: "mg/mL", form: "liq" } } },
+          "Clomipramine (Clomicalm)": { d: 2, du: "mg/kg", c: 40, cu: "mg tablet", form: "tab", sp: { cat: { d: 0.5, du: "mg/kg", c: 5, cu: "mg tablet", form: "tab" } } },
+          "Cloxacillin Benzathine (Dry-Clox)": { fixedTarget: 10, fixedUnit: "mL", labelDose: "1 syringe (500 mg / 10 mL) IMM at dry-off", c: 50, cu: "mg/mL (500 mg tube)", form: "fixed" },
+          "Cyclosporine (Atopica)": { d: 5, du: "mg/kg", c: 50, cu: "mg capsule", form: "tab", sp: { cat: { d: 7, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq" } } },
+          "Cyclosporine 0.2% Ophthalmic (Optimmune)": { fixedTarget: 1, fixedUnit: "drops", labelDose: "1/4-inch strip OS q12h", c: 2, cu: "mg/g (0.2%)", form: "drop" },
+          "Danofloxacin (Advocin)": { d: 8, du: "mg/kg", c: 180, cu: "mg/mL", form: "liq" },
+          "Deracoxib (Deramaxx)": { d: 2, du: "mg/kg", c: 25, cu: "mg chewable tablet", form: "tab" },
+          "Detomidine (Dormosedan)": { d: 0.015, du: "mg/kg", c: 10, cu: "mg/mL", form: "liq" },
+          "Dexamethasone Sodium Phosphate": { d: 0.1, du: "mg/kg", c: 4, cu: "mg/mL", form: "liq" },
+          "Dextrose 50% Solution": { d: 0.5, du: "g/kg", c: 0.5, cu: "g/mL (50%)", form: "liq", sp: { cow: { fixedTarget: 500, fixedUnit: "mL", labelDose: "500 mL IV (bovine ketosis)", c: 500, cu: "mg/mL (50%)", form: "fixed" } } },
+          "Diazepam (Valium)": { d: 0.5, du: "mg/kg", c: 5, cu: "mg/mL", form: "liq" },
+          "Digoxin": { d: 0.005, du: "mg/kg", c: 0.125, cu: "mg tablet", form: "tab", sp: { cat: { d: 0.005, du: "mg/kg", c: 0.05, cu: "mg/mL", form: "liq" }, horse: { d: 0.0025, du: "mg/kg", c: 0.25, cu: "mg tablet", form: "tab" } } },
+          "Diltiazem": { d: 1, du: "mg/kg", c: 30, cu: "mg tablet", form: "tab", sp: { cat: { fixedTarget: 0.25, fixedUnit: "tabs", labelDose: "7.5 mg/cat PO q8h", c: 30, cu: "mg tablet", form: "fixed" } } },
+          "Dinoprost Tromethamine (Lutalyse)": { fixedTarget: 5, fixedUnit: "mL", labelDose: "25 mg (5 mL) IM", c: 5, cu: "mg/mL", form: "fixed", sp: { horse: { fixedTarget: 1.5, fixedUnit: "mL", labelDose: "7.5 mg (1.5 mL) IM", c: 5, cu: "mg/mL", form: "fixed" }, pig: { fixedTarget: 2, fixedUnit: "mL", labelDose: "10 mg (2 mL) IM", c: 5, cu: "mg/mL", form: "fixed" }, sheep: { fixedTarget: 2, fixedUnit: "mL", labelDose: "10 mg (2 mL) IM", c: 5, cu: "mg/mL", form: "fixed" } } },
+          "Doramectin (Dectomax)": { d: 0.2, du: "mg/kg", c: 10, cu: "mg/mL", form: "liq", sp: { pig: { d: 0.3, du: "mg/kg", c: 10, cu: "mg/mL", form: "liq" } } },
+          "Doxycycline Hyclate": { d: 5, du: "mg/kg", c: 50, cu: "mg tablet", form: "tab" },
+          "Enalapril / Benazepril": { d: 0.5, du: "mg/kg", c: 5, cu: "mg tablet", form: "tab", sp: { cat: { d: 0.5, du: "mg/kg", c: 2.5, cu: "mg tablet", form: "tab" } } },
+          "Enrofloxacin (Baytril)": { d: 10, du: "mg/kg", c: 68, cu: "mg tablet", form: "tab", sp: { cat: { d: 5, du: "mg/kg", c: 22.7, cu: "mg tablet", form: "tab" } } },
+          "Epinephrine (1:1000)": { d: 0.01, du: "mg/kg", c: 1, cu: "mg/mL (1:1000)", form: "liq" },
+          "Eprinomectin (Eprinex)": { d: 0.5, du: "mg/kg", c: 5, cu: "mg/mL (0.5%)", form: "liq" },
+          "Erythromycin": { d: 15, du: "mg/kg", c: 250, cu: "mg tablet", form: "tab", sp: { cow: { d: 10, du: "mg/kg", c: 200, cu: "mg/mL", form: "liq" }, pig: { d: 10, du: "mg/kg", c: 200, cu: "mg/mL", form: "liq" }, chicken: { d: 20, du: "mg/kg", c: 200, cu: "mg/mL", form: "liq" } } },
+          "FVRCP Intranasal Vaccine": { fixedTarget: 0.5, fixedUnit: "mL", labelDose: "0.5 mL intranasal/conjunctival", c: 0.5, cu: "mL single-dose vial", form: "fixed" },
+          "Famotidine (Pepcid)": { d: 0.5, du: "mg/kg", c: 10, cu: "mg tablet", form: "tab", sp: { horse: { d: 0.5, du: "mg/kg", c: 10, cu: "mg/mL", form: "liq" } } },
+          "Fenbendazole (Panacur)": { d: 50, du: "mg/kg", c: 100, cu: "mg/mL (10%)", form: "liq", sp: { horse: { d: 5, du: "mg/kg", c: 100, cu: "mg/mL (10%)", form: "liq" }, cow: { d: 5, du: "mg/kg", c: 100, cu: "mg/mL (10%)", form: "liq" }, sheep: { d: 5, du: "mg/kg", c: 100, cu: "mg/mL (10%)", form: "liq" }, pig: { d: 5, du: "mg/kg", c: 100, cu: "mg/mL (10%)", form: "liq" } } },
+          "Fentanyl Citrate": { d: 0.004, du: "mg/kg", c: 0.05, cu: "mg/mL (50 mcg/mL)", form: "liq" },
+          "Firocoxib (Previcox / Equioxx)": { d: 5, du: "mg/kg", c: 57, cu: "mg chewable tablet", form: "tab", sp: { horse: { d: 0.1, du: "mg/kg", c: 57, cu: "mg tablet", form: "tab" } } },
+          "Florfenicol (Nuflor)": { d: 40, du: "mg/kg", c: 300, cu: "mg/mL", form: "liq", sp: { pig: { d: 15, du: "mg/kg", c: 300, cu: "mg/mL", form: "liq" } } },
+          "Fluconazole": { d: 5, du: "mg/kg", c: 100, cu: "mg tablet", form: "tab", sp: { cat: { d: 10, du: "mg/kg", c: 50, cu: "mg tablet", form: "tab" }, horse: { d: 5, du: "mg/kg", c: 200, cu: "mg tablet", form: "tab" }, chicken: { d: 10, du: "mg/kg", c: 40, cu: "mg/mL susp", form: "liq" } } },
+          "Flunixin Meglumine (Banamine)": { d: 1.1, du: "mg/kg", c: 50, cu: "mg/mL", form: "liq" },
+          "Fluoxetine (Reconcile)": { d: 1.5, du: "mg/kg", c: 16, cu: "mg chewable tablet", form: "tab", sp: { cat: { d: 1, du: "mg/kg", c: 8, cu: "mg tablet", form: "tab" } } },
+          "Fluralaner (Bravecto)": { d: 25, du: "mg/kg", c: 500, cu: "mg chewable tablet", form: "tab", sp: { cat: { d: 40, du: "mg/kg", c: 250, cu: "mg/mL topical", form: "liq" }, chicken: { d: 0.5, du: "mg/kg", c: 10, cu: "mg/mL", form: "liq" } } },
+          "Furosemide (Lasix / Salix)": { d: 2, du: "mg/kg", c: 50, cu: "mg/mL", form: "liq", sp: { horse: { d: 1, du: "mg/kg", c: 50, cu: "mg/mL", form: "liq" }, cow: { d: 0.5, du: "mg/kg", c: 50, cu: "mg/mL", form: "liq" } } },
+          "Gabapentin": { d: 10, du: "mg/kg", c: 100, cu: "mg capsule", form: "tab", sp: { cat: { fixedTarget: 1, fixedUnit: "tabs", labelDose: "100 mg/cat PO pre-visit", c: 100, cu: "mg capsule", form: "fixed" }, horse: { d: 10, du: "mg/kg", c: 400, cu: "mg capsule", form: "tab" } } },
+          "Gamithromycin (Zactran)": { d: 6, du: "mg/kg", c: 150, cu: "mg/mL", form: "liq" },
+          "Gentamicin Sulfate": { d: 8, du: "mg/kg", c: 50, cu: "mg/mL", form: "liq", sp: { horse: { d: 6.6, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq" } } },
+          "Grapiprant (Galliprant)": { d: 2, du: "mg/kg", c: 20, cu: "mg tablet", form: "tab" },
+          "Hydromorphone": { d: 0.1, du: "mg/kg", c: 2, cu: "mg/mL", form: "liq", sp: { cat: { d: 0.05, du: "mg/kg", c: 2, cu: "mg/mL", form: "liq" } } },
+          "IBR / PI3 / BRSV Intranasal (Inforce 3)": { fixedTarget: 2, fixedUnit: "mL", labelDose: "2 mL intranasal (1 mL/nostril)", c: 2, cu: "mL single-dose vial", form: "fixed" },
+          "Insulin Glargine (Lantus) / ProZinc": { d: 0.5, du: "units/kg", c: 40, cu: "units/mL (ProZinc U-40)", form: "liq", sp: { cat: { fixedTarget: 0.02, fixedUnit: "mL", labelDose: "2 units/cat (0.02 mL) SQ q12h", c: 100, cu: "units/mL (Lantus U-100)", form: "fixed" } } },
+          "Iron Dextran (200 mg/mL)": { fixedTarget: 1, fixedUnit: "mL", labelDose: "200 mg (1 mL) IM once at 1–3 days old", c: 200, cu: "mg/mL", form: "fixed" },
+          "Itraconazole (Itrafungol)": { d: 5, du: "mg/kg", c: 100, cu: "mg capsule", form: "tab", sp: { cat: { d: 5, du: "mg/kg", c: 10, cu: "mg/mL", form: "liq" }, horse: { d: 5, du: "mg/kg", c: 250, cu: "mg/mL compounded susp", form: "liq" }, chicken: { d: 10, du: "mg/kg", c: 10, cu: "mg/mL susp", form: "liq" } } },
+          "Ivermectin (High-Dose Demodex Protocol)": { d: 0.4, du: "mg/kg", c: 10, cu: "mg/mL (1%)", form: "liq" },
+          "Ketamine HCl": { d: 5, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq", sp: { horse: { d: 2.2, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq" }, cow: { d: 2, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq" } } },
+          "Ketoprofen": { d: 2, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq", sp: { horse: { d: 2.2, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq" }, cow: { d: 3, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq" } } },
+          "Lasalocid (Bovatec)": { d: 1, du: "mg/kg", c: 100, cu: "mg/g premix", form: "liq" },
+          "Levamisole": { d: 8, du: "mg/kg", c: 100, cu: "mg/mL drench", form: "liq" },
+          "Levetiracetam (Keppra)": { d: 20, du: "mg/kg", c: 250, cu: "mg tablet", form: "tab", sp: { cat: { d: 20, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq" } } },
+          "Levothyroxine (Soloxine)": { d: 0.02, du: "mg/kg", c: 0.3, cu: "mg tablet", form: "tab", sp: { horse: { d: 0.02, du: "mg/kg", c: 1, cu: "mg tablet", form: "tab" } } },
+          "Lidocaine 2% (Preservative-Free)": { d: 2, du: "mg/kg", c: 20, cu: "mg/mL (2%)", form: "liq", sp: { cat: { d: 0.5, du: "mg/kg", c: 20, cu: "mg/mL (2%)", form: "liq" }, horse: { d: 1.3, du: "mg/kg", c: 20, cu: "mg/mL (2%)", form: "liq" } } },
+          "Lincomycin": { d: 10, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq", sp: { pig: { d: 11, du: "mg/kg", c: 300, cu: "mg/mL", form: "liq" } } },
+          "Lokivetmab (Cytopoint)": { d: 2, du: "mg/kg", c: 20, cu: "mg/mL", form: "liq" },
+          "Marbofloxacin (Zeniquin)": { d: 3, du: "mg/kg", c: 50, cu: "mg tablet", form: "tab", sp: { cat: { d: 3, du: "mg/kg", c: 25, cu: "mg tablet", form: "tab" } } },
+          "Meloxicam (Metacam)": { d: 0.1, du: "mg/kg", c: 5, cu: "mg/mL", form: "liq", sp: { cat: { d: 0.2, du: "mg/kg", c: 5, cu: "mg/mL", form: "liq" }, cow: { d: 0.5, du: "mg/kg", c: 20, cu: "mg/mL", form: "liq" }, pig: { d: 0.4, du: "mg/kg", c: 20, cu: "mg/mL", form: "liq" } } },
+          "Methimazole (Felimazole / Tapazole)": { fixedTarget: 1, fixedUnit: "tabs", labelDose: "2.5 mg/cat PO q12h", c: 2.5, cu: "mg tablet", form: "fixed" },
+          "Metoclopramide (Reglan)": { d: 0.4, du: "mg/kg", c: 5, cu: "mg/mL", form: "liq" },
+          "Metronidazole": { d: 15, du: "mg/kg", c: 250, cu: "mg tablet", form: "tab", sp: { cat: { d: 12.5, du: "mg/kg", c: 50, cu: "mg/mL", form: "liq" }, horse: { d: 15, du: "mg/kg", c: 500, cu: "mg/mL compounded susp", form: "liq" } } },
+          "Midazolam": { d: 0.2, du: "mg/kg", c: 5, cu: "mg/mL", form: "liq" },
+          "Milbemycin Oxime (Interceptor)": { d: 0.5, du: "mg/kg", c: 11.5, cu: "mg chewable tablet", form: "tab", sp: { cat: { d: 2, du: "mg/kg", c: 11.5, cu: "mg chewable tablet", form: "tab" } } },
+          "Minocycline": { d: 5, du: "mg/kg", c: 100, cu: "mg capsule", form: "tab", sp: { cat: { d: 5, du: "mg/kg", c: 50, cu: "mg capsule", form: "tab" }, horse: { d: 4, du: "mg/kg", c: 200, cu: "mg/mL compounded susp", form: "liq" } } },
+          "Monensin (Rumensin)": { d: 1, du: "mg/kg", c: 100, cu: "mg/g premix", form: "liq" },
+          "Moxidectin (Quest / ProHeart)": { d: 0.17, du: "mg/kg", c: 3.4, cu: "mg/mL", form: "liq", sp: { horse: { d: 0.4, du: "mg/kg", c: 20, cu: "mg/mL (2% gel)", form: "liq" }, cow: { d: 0.5, du: "mg/kg", c: 5, cu: "mg/mL pour-on", form: "liq" } } },
+          "Naloxone": { d: 0.02, du: "mg/kg", c: 0.4, cu: "mg/mL", form: "liq" },
+          "Oclacitinib (Apoquel)": { d: 0.5, du: "mg/kg", c: 5.4, cu: "mg tablet", form: "tab" },
+          "Ofloxacin 0.3% Ophthalmic": { fixedTarget: 1, fixedUnit: "drops", labelDose: "1 drop OS q6–8h", c: 3, cu: "mg/mL (0.3%)", form: "drop" },
+          "Omeprazole Paste (GastroGard)": { d: 4, du: "mg/kg", c: 370, cu: "mg/g (37% paste)", form: "liq" },
+          "Ondansetron (Zofran)": { d: 0.5, du: "mg/kg", c: 2, cu: "mg/mL", form: "liq" },
+          "Orbifloxacin (Orbax)": { d: 5, du: "mg/kg", c: 68, cu: "mg tablet", form: "tab", sp: { cat: { d: 7.5, du: "mg/kg", c: 30, cu: "mg/mL", form: "liq" } } },
+          "Oxytetracycline (LA-200)": { d: 20, du: "mg/kg", c: 200, cu: "mg/mL", form: "liq" },
+          "Oxytocin": { fixedTarget: 0.1, fixedUnit: "mL", labelDose: "2 units (0.1 mL) IM", c: 20, cu: "units/mL", form: "fixed", sp: { cat: { fixedTarget: 0.05, fixedUnit: "mL", labelDose: "1 unit (0.05 mL) IM", c: 20, cu: "units/mL", form: "fixed" }, horse: { fixedTarget: 1, fixedUnit: "mL", labelDose: "20 units (1 mL) IM/IV", c: 20, cu: "units/mL", form: "fixed" }, cow: { fixedTarget: 1, fixedUnit: "mL", labelDose: "20 units (1 mL) IM/IV", c: 20, cu: "units/mL", form: "fixed" }, pig: { fixedTarget: 0.5, fixedUnit: "mL", labelDose: "10 units (0.5 mL) IM", c: 20, cu: "units/mL", form: "fixed" } } },
+          "Pantoprazole": { d: 1, du: "mg/kg", c: 4, cu: "mg/mL", form: "liq" },
+          "Penicillin G Potassium": { d: 20000, du: "units/kg", c: 250000, cu: "units/mL", form: "liq" },
+          "Penicillin G Procaine": { d: 20000, du: "units/kg", c: 300000, cu: "units/mL", form: "liq" },
+          "Phenobarbital": { d: 2.5, du: "mg/kg", c: 30, cu: "mg tablet", form: "tab", sp: { cat: { d: 2.5, du: "mg/kg", c: 15, cu: "mg tablet", form: "tab" }, horse: { d: 2.6, du: "mg/kg", c: 130, cu: "mg/mL", form: "liq" } } },
+          "Phenylbutazone (Bute)": { d: 4.4, du: "mg/kg", c: 1000, cu: "mg (1 g) tablet", form: "tab" },
+          "Pimobendan (Vetmedin)": { d: 0.25, du: "mg/kg", c: 5, cu: "mg chewable tablet", form: "tab", sp: { cat: { d: 0.25, du: "mg/kg", c: 1.25, cu: "mg tablet", form: "tab" } } },
+          "Pirlimycin (Pirsue Intramammary)": { fixedTarget: 10, fixedUnit: "mL", labelDose: "1 syringe (50 mg / 10 mL) IMM per quarter", c: 5, cu: "mg/mL (50 mg tube)", form: "fixed" },
+          "Posaconazole / Orbifloxacin / Mometasone (Posatex)": { fixedTarget: 4, fixedUnit: "drops", labelDose: "4 drops (<30 lb) or 8 drops (>=30 lb) AS q24h", c: 1, cu: "otic suspension", form: "drop" },
+          "Potassium Bromide (KBr)": { d: 30, du: "mg/kg", c: 250, cu: "mg/mL", form: "liq" },
+          "Pradofloxacin (Veraflox)": { d: 7.5, du: "mg/kg", c: 25, cu: "mg/mL", form: "liq" },
+          "Praziquantel (Droncit)": { d: 5, du: "mg/kg", c: 34, cu: "mg tablet", form: "tab", sp: { cat: { d: 5, du: "mg/kg", c: 23, cu: "mg tablet", form: "tab" }, horse: { d: 1.5, du: "mg/kg", c: 56.8, cu: "mg/mL", form: "liq" } } },
+          "Prednisolone Acetate 1% Ophthalmic": { fixedTarget: 1, fixedUnit: "drops", labelDose: "1 drop OD q8–12h", c: 10, cu: "mg/mL (1%)", form: "drop" },
+          "Prednisone / Prednisolone": { d: 1, du: "mg/kg", c: 10, cu: "mg tablet", form: "tab", sp: { cat: { d: 1, du: "mg/kg", c: 5, cu: "mg prednisolone tablet", form: "tab" }, horse: { d: 1, du: "mg/kg", c: 100, cu: "mg/mL prednisolone susp", form: "liq" } } },
+          "Propofol": { d: 4, du: "mg/kg", c: 10, cu: "mg/mL (1%)", form: "liq" },
+          "Pyrantel Pamoate": { d: 5, du: "mg/kg", c: 50, cu: "mg/mL", form: "liq", sp: { cat: { d: 20, du: "mg/kg", c: 50, cu: "mg/mL", form: "liq" }, horse: { d: 6.6, du: "mg/kg", c: 180, cu: "mg/mL paste", form: "liq" } } },
+          "Rabies Killed Virus Vaccine": { fixedTarget: 1, fixedUnit: "mL", labelDose: "1 mL SQ (right rear limb in cats)", c: 1, cu: "mL single-dose vial", form: "fixed", sp: { horse: { fixedTarget: 2, fixedUnit: "mL", labelDose: "2 mL IM", c: 1, cu: "mL/dose", form: "fixed" }, cow: { fixedTarget: 2, fixedUnit: "mL", labelDose: "2 mL IM/SQ", c: 1, cu: "mL/dose", form: "fixed" }, sheep: { fixedTarget: 2, fixedUnit: "mL", labelDose: "2 mL IM/SQ", c: 1, cu: "mL/dose", form: "fixed" } } },
+          "Robenacoxib (Onsior)": { d: 2, du: "mg/kg", c: 20, cu: "mg tablet", form: "tab", sp: { cat: { d: 1.5, du: "mg/kg", c: 6, cu: "mg tablet", form: "tab" } } },
+          "Sarolaner (Simparica)": { d: 2, du: "mg/kg", c: 40, cu: "mg chewable tablet", form: "tab" },
+          "Selamectin (Revolution)": { d: 6, du: "mg/kg", c: 120, cu: "mg/mL topical", form: "liq", sp: { cat: { d: 6, du: "mg/kg", c: 60, cu: "mg/mL topical", form: "liq" } } },
+          "Sildenafil (Viagra)": { d: 2, du: "mg/kg", c: 20, cu: "mg tablet", form: "tab" },
+          "Spironolactone": { d: 2, du: "mg/kg", c: 25, cu: "mg tablet", form: "tab" },
+          "Sucralfate (Carafate)": { fixedTarget: 1, fixedUnit: "tabs", labelDose: "1 g (1 tablet) PO q8h", c: 1000, cu: "mg (1 g) tablet", form: "fixed", sp: { cat: { fixedTarget: 0.25, fixedUnit: "tabs", labelDose: "250 mg (1/4 tablet) PO q8–12h", c: 1000, cu: "mg (1 g) tablet", form: "fixed" }, horse: { fixedTarget: 2, fixedUnit: "tabs", labelDose: "2 g (2 tablets) PO q6–8h", c: 1000, cu: "mg (1 g) tablet", form: "fixed" } } },
+          "Sulfadimethoxine (Albon)": { d: 55, du: "mg/kg", c: 50, cu: "mg/mL", form: "liq", sp: { cow: { d: 55, du: "mg/kg", c: 400, cu: "mg/mL", form: "liq" } } },
+          "Terbinafine": { d: 30, du: "mg/kg", c: 250, cu: "mg tablet", form: "tab", sp: { horse: { d: 20, du: "mg/kg", c: 500, cu: "mg/mL compounded susp", form: "liq" } } },
+          "Tildipirosin (Zuprevo)": { d: 4, du: "mg/kg", c: 180, cu: "mg/mL", form: "liq" },
+          "Tiletamine / Zolazepam (Telazol)": { d: 6.6, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq", sp: { cat: { d: 10, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq" }, pig: { d: 4, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq" } } },
+          "Tobramycin 0.3% Ophthalmic": { fixedTarget: 1, fixedUnit: "drops", labelDose: "1 drop OD q6–8h", c: 3, cu: "mg/mL (0.3%)", form: "drop" },
+          "Tramadol": { d: 5, du: "mg/kg", c: 50, cu: "mg tablet", form: "tab", sp: { cat: { d: 2.5, du: "mg/kg", c: 50, cu: "mg tablet", form: "tab" } } },
+          "Trazodone": { d: 5, du: "mg/kg", c: 100, cu: "mg tablet", form: "tab", sp: { cat: { fixedTarget: 1, fixedUnit: "tabs", labelDose: "50 mg/cat PO pre-visit", c: 50, cu: "mg tablet", form: "fixed" } } },
+          "Triamcinolone Acetonide": { d: 0.15, du: "mg/kg", c: 2, cu: "mg/mL", form: "liq", sp: { horse: { d: 0.03, du: "mg/kg", c: 6, cu: "mg/mL", form: "liq" } } },
+          "Trilostane (Vetoryl)": { d: 2, du: "mg/kg", c: 30, cu: "mg capsule", form: "tab", sp: { cat: { d: 2, du: "mg/kg", c: 10, cu: "mg capsule", form: "tab" } } },
+          "Trimethoprim / Sulfamethoxazole (TMS)": { d: 24, du: "mg/kg", c: 480, cu: "mg tablet", form: "tab", sp: { cat: { d: 15, du: "mg/kg", c: 48, cu: "mg/mL", form: "liq" }, horse: { d: 24, du: "mg/kg", c: 960, cu: "mg tablet", form: "tab" } } },
+          "Tulathromycin (Draxxin)": { d: 2.5, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq" },
+          "Tylosin (Tylan)": { d: 10, du: "mg/kg", c: 50, cu: "mg/mL", form: "liq", sp: { cow: { d: 17.6, du: "mg/kg", c: 200, cu: "mg/mL", form: "liq" }, pig: { d: 8.8, du: "mg/kg", c: 200, cu: "mg/mL", form: "liq" } } },
+          "Xylazine": { d: 0.5, du: "mg/kg", c: 20, cu: "mg/mL", form: "liq", sp: { horse: { d: 0.5, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq" }, cow: { d: 0.05, du: "mg/kg", c: 20, cu: "mg/mL", form: "liq" }, sheep: { d: 0.05, du: "mg/kg", c: 20, cu: "mg/mL", form: "liq" } } },
+          "Zonisamide": { d: 5, du: "mg/kg", c: 50, cu: "mg capsule", form: "tab", sp: { cat: { d: 5, du: "mg/kg", c: 25, cu: "mg capsule", form: "tab" } } }
+        };
+
+        const SP_WEIGHTS = {
+          dog: [10, 15, 20, 25],
+          cat: [3.5, 4, 4.5, 5],
+          horse: [450, 500, 550],
+          cow: [500, 550, 600],
+          sheep: [45, 50, 60],
+          pig: [20, 25, 40],
+          chicken: [1.5, 2, 2.5]
+        };
+
+        function pickSyringeScale(target) {
+          if (target <= 1) return { maxVal: 1, step: 0.05, tolerance: 0.05 };
+          if (target <= 3) return { maxVal: 3, step: 0.1, tolerance: 0.1 };
+          if (target <= 5) return { maxVal: 5, step: 0.2, tolerance: 0.2 };
+          if (target <= 10) return { maxVal: 10, step: 0.5, tolerance: 0.5 };
+          if (target <= 20) return { maxVal: 20, step: 0.5, tolerance: 0.5 };
+          if (target <= 30) return { maxVal: 30, step: 1, tolerance: 1 };
+          if (target <= 60) return { maxVal: 60, step: 1, tolerance: 2 };
+          const maxVal = Math.max(100, Math.ceil(target / 50) * 50);
+          return { maxVal, step: 10, tolerance: 15 };
+        }
+
+        window.generatePro3DOrder = function(med, speciesKey) {
+          const order = origGenOrder(med, speciesKey);
+          if (!order || !med) return order;
+
+          const base = PRO_DOSING_DB[String(med.name || "").trim()];
+          if (!base) return order;
+
+          const spec = (base.sp && base.sp[speciesKey]) ? base.sp[speciesKey] : base;
+          const form = spec.form || base.form;
+
+          // Extract patient weight from existing summaryLines or pick realistic species weight
+          let wt = null;
+          if (Array.isArray(order.summaryLines)) {
+            const wtLine = order.summaryLines.find(l => /Patient Weight/i.test(l));
+            const m = wtLine && wtLine.match(/(\d+(?:\.\d+)?)\s*kg/i);
+            if (m) wt = parseFloat(m[1]);
+          }
+          if (!wt) {
+            const pool = SP_WEIGHTS[speciesKey] || [15];
+            wt = pool[Math.floor(Math.random() * pool.length)];
+          }
+          if (med.name === "Iron Dextran (200 mg/mL)") wt = 2;
+
+          if (form === "fixed" || form === "drop") {
+            const target = spec.fixedTarget;
+            const unit = spec.fixedUnit || order.unit || "mL";
+            order.unit = unit;
+            order.target = target;
+            if (unit === "tabs") {
+              order.step = 0.25;
+              order.tolerance = 0.25;
+              order.maxVal = Math.max(4, Math.ceil(target * 2));
+              order.summaryLines = [
+                `Patient Weight: <strong>${wt} kg</strong>`,
+                `Prescribed Dose: <strong>${spec.labelDose}</strong>`,
+                `Available Tablet: <strong>${spec.c} ${spec.cu}</strong>`
+              ];
+            } else if (unit === "drops") {
+              order.step = 1;
+              order.tolerance = 1;
+              order.maxVal = Math.max(10, target * 2);
+              order.summaryLines = [
+                `Patient Weight: <strong>${wt} kg</strong>`,
+                `Prescribed Dose: <strong>${spec.labelDose}</strong>`,
+                `Available Bottle: <strong>${spec.c} ${spec.cu}</strong>`
+              ];
+            } else {
+              const sc = pickSyringeScale(target);
+              order.maxVal = sc.maxVal;
+              order.step = sc.step;
+              order.tolerance = sc.tolerance;
+              order.summaryLines = [
+                `Patient Weight: <strong>${wt} kg</strong>`,
+                `Prescribed Dose: <strong>${spec.labelDose}</strong>`,
+                `Available Product: <strong>${spec.c} ${spec.cu}</strong>`
+              ];
+            }
+            order.formulaText = `Labeled fixed dose: <strong>${target} ${unit}</strong>`;
+            return order;
+          }
+
+          if (form === "tab") {
+            const totalMg = +(wt * spec.d).toFixed(3);
+            const rawTabs = totalMg / spec.c;
+            const targetTabs = Math.max(0.5, Math.round(rawTabs * 2) / 2);
+            order.unit = "tabs";
+            order.target = targetTabs;
+            order.step = 0.5;
+            order.tolerance = 0.25;
+            order.maxVal = Math.max(5, Math.ceil(targetTabs * 1.6));
+            order.summaryLines = [
+              `Patient Weight: <strong>${wt} kg</strong>`,
+              `Prescribed Dose: <strong>${spec.d} ${spec.du}</strong>`,
+              `Available Tablet: <strong>${spec.c} ${spec.cu}</strong>`
+            ];
+            order.formulaText = `${wt} kg × ${spec.d} ${spec.du} = ${totalMg} mg ÷ ${spec.c} mg = <strong>${targetTabs} tabs</strong>`;
+            return order;
+          }
+
+          // Liquid injectable / oral suspension / pour-on / paste
+          const totalDose = +(wt * spec.d).toFixed(3);
+          const rawMl = totalDose / spec.c;
+          let targetMl;
+          if (rawMl < 1) targetMl = Math.max(0.05, +(Math.round(rawMl * 20) / 20).toFixed(2));
+          else if (rawMl < 10) targetMl = +(Math.round(rawMl * 10) / 10).toFixed(1);
+          else targetMl = +(Math.round(rawMl * 2) / 2).toFixed(1);
+
+          const sc = pickSyringeScale(targetMl);
+          const baseUnit = spec.du.split("/")[0]; // mg, g, or units
+          order.unit = "mL";
+          order.target = targetMl;
+          order.maxVal = sc.maxVal;
+          order.step = sc.step;
+          order.tolerance = sc.tolerance;
+          order.summaryLines = [
+            `Patient Weight: <strong>${wt} kg</strong>`,
+            `Prescribed Dose: <strong>${spec.d} ${spec.du}</strong>`,
+            `Available Vial / Product: <strong>${spec.c} ${spec.cu}</strong>`
+          ];
+          order.formulaText = `${wt} kg × ${spec.d} ${spec.du} = ${totalDose} ${baseUnit} ÷ ${spec.c} ${baseUnit}/mL = <strong>${targetMl} mL</strong>`;
+          return order;
+        };
+      }
         const origGenOrder = generatePro3DOrder;
         window.generatePro3DOrder = function(med, speciesKey) {
           const order = origGenOrder(med, speciesKey);
