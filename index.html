@@ -4818,7 +4818,7 @@ if (mode === "picker") {
             <div style="background:rgba(245,158,11,0.14); border-left:3px solid #f59e0b; padding:10px; border-radius:6px; font-size:0.88rem;">
               ${med.scenario}
             </div>
-            <div class="contra-alert"
+            <div class="contra-alert">
               <strong>⚠️ Board-Prep Contraindication &amp; Safety Note:</strong> ${med.contraindicationSummary}
             </div>
             ${renderReferenceBox(medRef)}
@@ -9208,7 +9208,242 @@ prevSetLabMode(mode, btn);
         return origIsPro ? origIsPro() : false;
       };
     })();
+/* ============================================================================
+       FORMULARY AUDIT SYNC & REALISTIC PRO 3D DOSING PATCH (384 CLEAN DRUGS)
+       ============================================================================ */
+    (function applyVetDoseFormularyAuditPatch() {
+      if (typeof speciesDatabase === "undefined") return;
 
+      const ALL_SP = ["dog", "cat", "horse", "cow", "sheep", "pig", "chicken"];
+      const NON_FOOD = ["dog", "cat", "horse"];
+
+      // Rules: [validSpeciesArray, brandName, strength, dose, frequency, routeCodeOverride, routeFullOverride, contraOverride]
+      const AUDIT_RULES = {
+        "Propofol": [["dog", "cat", "horse"], "PropoFlo / Diprivan", "10 mg/mL (1%)", "4–6 mg/kg IV to effect (1–3 mg/kg premedicated)", "Single induction / CRI"],
+        "Carprofen (Rimadyl)": [["dog"], "Rimadyl / Novox", "25, 75, 100 mg tabs; 50 mg/mL inj", "4.4 mg/kg PO q24h or 2.2 mg/kg PO q12h", "q24h or q12h"],
+        "Ivermectin (High-Dose Demodex Protocol)": [["dog"], "Ivomec 1% (oral protocol)", "10 mg/mL (1%)", "300–600 mcg/kg (0.3–0.6 mg/kg) PO q24h (gradual ramp-up)", "q24h"],
+        "Enrofloxacin (Baytril)": [["dog", "cat", "cow", "pig"], "Baytril", "22.7, 68, 136 mg tabs; 22.7 & 100 mg/mL inj", "Dog: 5–20 mg/kg q24h | Cat: <= 5 mg/kg q24h | Cattle: 7.5–12.5 mg/kg SQ", "q24h"],
+        "Bordetella bronchiseptica Intranasal Vaccine": [["dog"], "Bronchi-Shield / Intra-Trac3", "1 mL single-dose vial", "0.5–1 mL intranasally (split between nostrils)", "Single dose / annual"],
+        "Doxycycline Hyclate": [["dog", "cat", "horse", "chicken"], "Vibramycin", "50, 100 mg tabs/caps; 25 mg/5 mL susp", "5 mg/kg PO q12h or 10 mg/kg PO q24h (follow with water bolus in cats)", "q12h or q24h"],
+        "Cidofovir 0.5% Ophthalmic": [["cat"], "Compounded Cidofovir Ophthalmic", "0.5% (5 mg/mL)", "1 drop into affected eye(s) twice daily", "q12h"],
+        "Flunixin Meglumine (Banamine)": [["horse", "cow", "pig"], "Banamine", "50 mg/mL injectable", "Horse: 1.1 mg/kg IV q12–24h | Cattle: 1.1–2.2 mg/kg slow IV", "q12–24h"],
+        "Omeprazole Paste (GastroGard)": [["horse"], "GastroGard / UlcerGard", "37% (370 mg/g) oral paste", "Treatment: 4 mg/kg PO q24h x 28d | Prevention: 1–2 mg/kg PO q24h", "q24h"],
+        "Cephapirin Sodium (ToDAY Intramammary)": [["cow"], "ToDAY", "200 mg / 10 mL syringe", "Infuse 1 syringe (200 mg) into infected quarter q12h x 2 treatments", "q12h x 2 doses"],
+        "Tulathromycin (Draxxin)": [["cow", "sheep", "pig"], "Draxxin / Draxxin 25", "100 mg/mL & 25 mg/mL inj", "2.5 mg/kg SQ (cattle) or IM (swine) once", "Single dose"],
+        "CD&T Toxoid Vaccine (Clostridium perfringens C & D + Tetanus)": [["cow", "sheep"], "Bar-Vac CD/T", "2 mL dose vial", "2 mL SQ; booster in 3–4 weeks, then annually", "Initial + 3–4 wk booster"],
+        "Iron Dextran (200 mg/mL)": [["pig"], "Uniferon 200", "200 mg/mL elemental iron", "Piglets: 100–200 mg (0.5–1 mL) IM once at 1–3 days of age", "Single neonatal dose"],
+        "Ceftiofur / Tylosin Injectable": [["chicken"], "Naxcel / Tylan 50", "50 mg/mL injectable", "Ceftiofur: 0.08–0.2 mg/chick SQ | Tylosin: 10–40 mg/kg IM", "Single dose / q12–24h"],
+        "Amoxicillin / Clavulanate (Clavamox)": [["dog", "cat"], "Clavamox", "62.5–375 mg tabs; 62.5 mg/mL drops", "12.5–25 mg/kg PO every 12 hours", "q12h"],
+        "Ampicillin Sodium": [["dog", "cat", "horse", "cow", "sheep", "pig"], "Polyflex / Ampicillin", "250 mg–2 g vials", "10–20 mg/kg IV or IM every 6–8 hours", "q6–8h"],
+        "Cefazolin Sodium": [["dog", "cat", "horse"], "Ancef / Kefzol", "100 mg/mL reconstituted", "22 mg/kg IV every 8 hours", "q8h"],
+        "Cefovecin (Convenia)": [["dog", "cat"], "Convenia", "80 mg/mL reconstituted", "8 mg/kg SQ once (14-day duration)", "Single dose"],
+        "Ceftiofur Crystalline Free Acid (Excede)": [["horse", "cow", "sheep", "pig"], "Excede", "100 & 200 mg/mL suspension", "Cattle/Horse: 6.6 mg/kg | Swine: 5 mg/kg", "Single dose / q4d x 2"],
+        "Ceftiofur Sodium (Naxcel)": [["dog", "horse", "cow", "sheep", "pig", "chicken"], "Naxcel", "50 mg/mL reconstituted", "Cattle/Sheep: 1.1–2.2 mg/kg | Horse: 2.2–4.4 mg/kg | Pig: 3–5 mg/kg", "q24h"],
+        "Cefpodoxime Proxetil (Simplicef)": [["dog"], "Simplicef", "100 mg, 200 mg tablets", "5–10 mg/kg PO once daily", "q24h"],
+        "Cephalexin": [["dog", "cat"], "Keflex / Rilexine", "250, 500 mg caps/tabs; 250 mg/5 mL susp", "15–30 mg/kg PO every 12 hours", "q12h"],
+        "Penicillin G Procaine": [ALL_SP, "PenOne Pro", "300,000 units/mL", "20,000–40,000 units/kg IM every 12–24 hours (NEVER IV)", "q12–24h"],
+        "Penicillin G Potassium": [["dog", "cat", "horse", "cow"], "Pfizerpen", "5M & 20M unit vials", "20,000–40,000 units/kg slow IV every 6 hours", "q6h"],
+        "Marbofloxacin (Zeniquin)": [["dog", "cat"], "Zeniquin", "25, 50, 100, 200 mg tablets", "2.75–5.5 mg/kg PO once daily", "q24h"],
+        "Pradofloxacin (Veraflox)": [["cat"], "Veraflox", "25 mg/mL oral suspension", "Cat: 7.5 mg/kg PO once daily (suspension)", "q24h", null, null, "Not approved for dogs in US (causes bone marrow suppression in dogs); contraindicated in kittens <12 weeks of age."],
+        "Orbifloxacin (Orbax)": [["dog", "cat"], "Orbax", "5.7, 22.7, 68 mg tabs; 30 mg/mL susp", "Dog: 2.5–7.5 mg/kg PO q24h | Cat: 5–7.5 mg/kg PO q24h", "q24h"],
+        "Danofloxacin (Advocin)": [["cow"], "Advocin", "180 mg/mL injectable", "Cattle: 8 mg/kg SQ once (or 6 mg/kg SQ repeated in 48h)", "Single dose or q48h x 2"],
+        "Oxytetracycline (LA-200)": [["cow", "sheep", "pig", "chicken"], "Liquamycin LA-200", "200 mg/mL injectable", "Cattle/Swine/Sheep: 20 mg/kg SQ/IM once (max 10 mL/site in cattle)", "Single dose"],
+        "Chlortetracycline": [["cow", "sheep", "pig", "chicken"], "Aureomycin", "Feed premix / soluble powder", "10–20 mg/kg/day PO in feed/water (VFD required)", "Daily in feed/water"],
+        "Minocycline": [NON_FOOD, "Minocin", "50 mg, 100 mg caps/tabs", "5–10 mg/kg PO every 12 hours", "q12h"],
+        "Gentamicin Sulfate": [["dog", "cat", "horse", "pig", "chicken"], "Gentocin", "50 & 100 mg/mL injectable", "Dog/Cat: 6–10 mg/kg q24h | Horse: 6.6 mg/kg IV q24h", "q24h"],
+        "Amikacin Sulfate": [NON_FOOD, "Amiglyde-V", "50 & 250 mg/mL injectable", "Dog: 15–30 mg/kg q24h | Cat: 10–14 mg/kg q24h | Horse: 10–20 mg/kg q24h", "q24h"],
+        "Clindamycin (Antirobe)": [["dog", "cat"], "Antirobe", "25–300 mg caps/tabs; 25 mg/mL liquid", "5.5–11 mg/kg PO every 12 hours", "q12h"],
+        "Lincomycin": [["dog", "cat", "pig", "chicken"], "Lincocin / Lincomix", "100 & 300 mg/mL injectable", "Swine: 11 mg/kg IM q24h | Dog/Cat: 10 mg/kg IM q12h", "q24h / q12h"],
+        "Azithromycin": [NON_FOOD, "Zithromax", "250, 500 mg tabs; 200 mg/5 mL susp", "5–10 mg/kg PO once daily", "q24h"],
+        "Erythromycin": [["dog", "cat", "cow", "pig", "chicken"], "Erythrocin", "250, 500 mg tabs; 200 mg/mL inj", "10–20 mg/kg PO every 8–12 hours", "q8–12h"],
+        "Tylosin (Tylan)": [["dog", "cat", "cow", "pig", "chicken"], "Tylan 50 / Tylan 200", "50 & 200 mg/mL inj; soluble powder", "Dog/Cat: 7–15 mg/kg PO q12–24h | Cattle/Swine: 8.8–17.6 mg/kg IM", "q12–24h"],
+        "Gamithromycin (Zactran)": [["cow"], "Zactran", "150 mg/mL injectable", "Cattle: 6 mg/kg SQ in the neck once", "Single dose"],
+        "Tildipirosin (Zuprevo)": [["cow"], "Zuprevo", "180 mg/mL injectable", "Cattle: 4 mg/kg SQ in the neck once", "Single dose"],
+        "Florfenicol (Nuflor)": [["cow", "sheep", "pig"], "Nuflor / Nuflor Gold", "300 mg/mL injectable", "Cattle: 20 mg/kg IM q48h x 2 or 40 mg/kg SQ once", "Single dose / q48h x 2"],
+        "Metronidazole": [NON_FOOD, "Flagyl", "250, 500 mg tabs; 50 mg/mL susp", "Dog/Cat: 10–15 mg/kg PO q12h | Horse: 15–25 mg/kg PO q8–12h", "q12h"],
+        "Sulfadimethoxine (Albon)": [["dog", "cat", "cow", "sheep", "pig", "chicken"], "Albon", "125–500 mg tabs; 50 mg/mL susp", "55 mg/kg PO Day 1, then 27.5 mg/kg PO q24h", "q24h"],
+        "Trimethoprim / Sulfamethoxazole (TMS)": [NON_FOOD, "Bactrim / Tucoprim", "480, 960 mg tabs; 240 mg/5 mL susp", "Dog/Cat: 15–30 mg/kg PO q12h | Horse: 24–30 mg/kg PO q12h", "q12h"],
+        "Meloxicam (Metacam)": [ALL_SP, "Metacam / Loxicom", "0.5 & 1.5 mg/mL susp; 5 & 20 mg/mL inj", "Dog: 0.2 mg/kg Day 1, then 0.1 mg/kg q24h | Cat: 0.2–0.3 mg/kg SQ once | Cattle: 0.5 mg/kg", "q24h / Single dose"],
+        "Robenacoxib (Onsior)": [["dog", "cat"], "Onsior", "6, 10, 20, 40 mg tabs; 20 mg/mL inj", "Cat: 1–2.4 mg/kg PO q24h (max 3d) | Dog: 1–2 mg/kg PO q24h (max 3d)", "q24h (max 3 days)"],
+        "Deracoxib (Deramaxx)": [["dog"], "Deramaxx", "12, 25, 50, 75, 100 mg chewable tabs", "OA: 1–2 mg/kg PO q24h | Post-op: 3–4 mg/kg PO q24h (max 7d)", "q24h"],
+        "Firocoxib (Previcox / Equioxx)": [["dog", "horse"], "Previcox / Equioxx", "57, 227 mg tabs; 0.82% equine paste", "Dog: 5 mg/kg PO q24h | Horse: 0.1 mg/kg PO q24h", "q24h"],
+        "Grapiprant (Galliprant)": [["dog"], "Galliprant", "20, 60, 100 mg tablets", "Dog: 2 mg/kg PO once daily", "q24h"],
+        "Phenylbutazone (Bute)": [["horse"], "Butazolidin", "1 g tablets/paste; 200 mg/mL inj", "Horse: 2.2–4.4 mg/kg PO or IV q12–24h (max 4 g/day)", "q12–24h"],
+        "Ketoprofen": [["dog", "cat", "horse", "cow", "pig"], "Ketofen", "100 mg/mL injectable", "Horse: 2.2 mg/kg IV q24h | Cattle: 3 mg/kg IV/IM q24h | Dog/Cat: 1–2 mg/kg", "q24h"],
+        "Prednisone / Prednisolone": [NON_FOOD, "PrednisTab / Prelone", "5, 10, 20 mg tabs; 3 mg/mL liquid", "Anti-inflammatory: 0.5–1 mg/kg PO q12–24h (use Prednisolone in cats/horses)", "q12–24h"],
+        "Dexamethasone Sodium Phosphate": [ALL_SP, "Dexium / Azium SP", "4 mg/mL injectable", "Anti-inflammatory: 0.05–0.2 mg/kg IV/IM/SQ | Shock: 0.5–2 mg/kg IV", "q24h / Single dose"],
+        "Triamcinolone Acetonide": [NON_FOOD, "Vetalog", "2 & 6 mg/mL inj; 0.5, 1.5 mg tabs", "Dog/Cat: 0.1–0.2 mg/kg IM/SQ | Horse: 0.02–0.04 mg/kg IM (max 18 mg total)", "Single dose / q24h"],
+        "Cyclosporine (Atopica)": [["dog", "cat"], "Atopica / Cyclavance", "10–100 mg caps; 100 mg/mL soln", "Dog: 5 mg/kg PO q24h | Cat: 7 mg/kg PO q24h", "q24h"],
+        "Oclacitinib (Apoquel)": [["dog"], "Apoquel", "3.6, 5.4, 16 mg tablets", "Dog: 0.4–0.6 mg/kg PO q12h x 14d, then q24h", "q12h x 14d, then q24h"],
+        "Lokivetmab (Cytopoint)": [["dog"], "Cytopoint", "10, 20, 30, 40 mg/mL vials", "Dog: 2 mg/kg SQ every 4–8 weeks", "Every 4–8 weeks"],
+        "Buprenorphine (Simbadol / Buprenex)": [NON_FOOD, "Simbadol / Buprenex", "0.3 mg/mL & 1.8 mg/mL (Simbadol)", "Dog/Cat: 0.01–0.03 mg/kg q6–8h | Simbadol (Cat): 0.24 mg/kg SQ q24h x 3d", "q6–8h / q24h"],
+        "Butorphanol (Torbugesic)": [["dog", "cat", "horse", "cow"], "Torbugesic", "10 mg/mL injectable", "Dog/Cat: 0.2–0.4 mg/kg IV/IM/SQ q2–4h | Horse: 0.02–0.1 mg/kg IV/IM", "q2–4h"],
+        "Hydromorphone": [["dog", "cat"], "Dilaudid", "2 & 10 mg/mL injectable", "Dog: 0.05–0.2 mg/kg q2–6h | Cat: 0.05–0.1 mg/kg q2–6h", "q2–6h"],
+        "Fentanyl Citrate": [NON_FOOD, "Sublimaze", "50 mcg/mL (0.05 mg/mL) inj", "Dog/Cat: 2–5 mcg/kg IV bolus, then 2–10 mcg/kg/hr CRI", "Bolus + CRI"],
+        "Tramadol": [["dog", "cat"], "Ultram", "50 mg tablets", "Cat: 2–4 mg/kg PO q12h | Dog: 4–10 mg/kg PO q8–12h", "q8–12h"],
+        "Gabapentin": [NON_FOOD, "Neurontin", "100, 300, 400 mg capsules", "Dog: 10–20 mg/kg PO q8–12h | Cat: 5–10 mg/kg PO q8–12h", "q8–12h"],
+        "Trazodone": [["dog", "cat"], "Desyrel", "50, 100, 150, 300 mg tablets", "Dog: 3–7 mg/kg PO q12h | Cat: 50 mg/cat PO pre-visit", "q12h / Situational"],
+        "Fluoxetine (Reconcile)": [["dog", "cat"], "Reconcile / Prozac", "8–64 mg chewable tabs; 10, 20 mg caps", "Dog: 1–2 mg/kg PO q24h | Cat: 0.5–1 mg/kg PO q24h", "q24h"],
+        "Clomipramine (Clomicalm)": [["dog", "cat"], "Clomicalm", "5, 20, 40, 80 mg tablets", "Dog: 1–2 mg/kg PO q12h | Cat: 0.25–0.5 mg/kg PO q24h", "q12–24h"],
+        "Acepromazine": [NON_FOOD, "PromAce", "10 mg/mL inj; 10, 25 mg tabs", "0.01–0.05 mg/kg IV/IM/SQ (max 1–3 mg total)", "Single pre-anesthetic"],
+        "Diazepam (Valium)": [["dog", "cat", "horse", "cow", "sheep", "pig"], "Valium", "5 mg/mL injectable", "Status epilepticus: 0.5–1 mg/kg IV", "Single bolus / PRN"],
+        "Midazolam": [["dog", "cat", "horse", "cow", "sheep", "pig"], "Versed", "1 & 5 mg/mL injectable", "0.1–0.3 mg/kg IV/IM/IN", "Single dose / PRN"],
+        "Alfaxalone (Alfaxan)": [["dog", "cat"], "Alfaxan Multidose", "10 mg/mL injectable", "Dog: 1–3 mg/kg IV | Cat: 2–5 mg/kg IV or 5 mg/kg IM", "Single induction"],
+        "Ketamine HCl": [ALL_SP, "Ketaset / Vetalar", "100 mg/mL injectable", "Dog/Cat: 2–10 mg/kg IV/IM | Horse: 2.2 mg/kg IV post-xylazine", "Single induction / CRI"],
+        "Tiletamine / Zolazepam (Telazol)": [["dog", "cat", "pig"], "Telazol", "100 mg/mL reconstituted", "Dog: 6.6–9.9 mg/kg IM | Cat: 9.7–11.9 mg/kg IM | Pig: 2–4 mg/kg IM", "Single anesthetic dose"],
+        "Xylazine": [["dog", "cat", "horse", "cow", "sheep"], "Rompun / AnaSed", "20 & 100 mg/mL injectable", "Horse: 0.5–1.1 mg/kg IV | Ruminants: 0.05–0.1 mg/kg IV/IM (1/10th equine dose!)", "Single sedation dose"],
+        "Detomidine (Dormosedan)": [["horse", "cow"], "Dormosedan", "10 mg/mL inj; 7.6 mg/mL gel", "Horse: 0.01–0.02 mg/kg IV/IM or 0.04 mg/kg sublingual gel", "Single sedation dose"],
+        "Furosemide (Lasix / Salix)": [["dog", "cat", "horse", "cow"], "Salix / Lasix", "50 mg/mL inj; 12.5–50 mg tabs", "Dog/Cat: 1–4 mg/kg IV/IM/PO q8–12h | Horse/Cow: 0.5–1 mg/kg IV/IM", "q8–12h"],
+        "Pimobendan (Vetmedin)": [["dog", "cat"], "Vetmedin", "1.25–10 mg chewable tabs; 0.75 mg/mL inj", "0.25–0.3 mg/kg PO every 12 hours", "q12h"],
+        "Enalapril / Benazepril": [["dog", "cat"], "Enacard / Fortekor", "1–20 mg tablets", "Dog: 0.5 mg/kg PO q12–24h | Cat: 0.25–0.5 mg/kg PO q12–24h", "q12–24h"],
+        "Spironolactone": [["dog", "cat"], "Cardalis / Aldactone", "25, 50, 100 mg tablets", "Dog: 2 mg/kg PO q24h | Cat: 1–2 mg/kg PO q12–24h", "q12–24h"],
+        "Amlodipine": [["dog", "cat"], "Amodip / Norvasc", "1.25, 2.5, 5, 10 mg tablets", "Cat: 0.625–1.25 mg/cat PO q24h | Dog: 0.1–0.5 mg/kg PO q24h", "q24h"],
+        "Atenolol": [["dog", "cat"], "Tenormin", "25, 50, 100 mg tablets", "Cat: 6.25–12.5 mg/cat PO q12h | Dog: 0.25–1 mg/kg PO q12h", "q12h"],
+        "Diltiazem": [["dog", "cat"], "Cardizem / Dilacor XR", "30–120 mg tabs/caps", "Cat: 7.5 mg/cat PO q8h (or 30–60 mg XR q24h) | Dog: 0.5–1.5 mg/kg PO q8h", "q8h / q24h XR"],
+        "Digoxin": [NON_FOOD, "Lanoxin", "0.0625, 0.125, 0.25 mg tabs; 0.05 mg/mL elixir", "Dog: 0.003–0.005 mg/kg PO q12h (max 0.25 mg q12h)", "q12h"],
+        "Sildenafil (Viagra)": [["dog", "cat"], "Viagra / Revatio", "20, 25, 50, 100 mg tablets", "Dog: 1–3 mg/kg PO every 8–12 hours", "q8–12h"],
+        "Phenobarbital": [NON_FOOD, "Luminal", "15–100 mg tabs; 65 mg/mL inj", "Dog/Cat: 2–3 mg/kg PO every 12 hours", "q12h"],
+        "Potassium Bromide (KBr)": [["dog"], "KBroVet", "250, 500 mg tabs; 250 mg/mL soln", "Dog: 30–40 mg/kg/day PO (divided q12–24h)", "q12–24h"],
+        "Levetiracetam (Keppra)": [["dog", "cat"], "Keppra", "250–1000 mg tabs; 100 mg/mL inj", "Dog/Cat: 20–30 mg/kg PO/IV every 8 hours", "q8h"],
+        "Zonisamide": [["dog", "cat"], "Zonegran", "25, 50, 100 mg capsules", "Dog: 5–10 mg/kg PO q12h | Cat: 5–10 mg/kg PO q24h", "q12h / q24h"],
+        "Methimazole (Felimazole / Tapazole)": [["cat"], "Felimazole / Tapazole", "2.5, 5 mg tabs; transdermal gel", "Cat: 2.5 mg/cat PO or transdermal every 12 hours initially", "q12h"],
+        "Levothyroxine (Soloxine)": [["dog", "horse"], "Soloxine / Thyro-Tabs", "0.1–1.0 mg tablets", "Dog: 0.02 mg/kg (20 mcg/kg) PO q12h (max 0.8 mg q12h)", "q12h"],
+        "Trilostane (Vetoryl)": [["dog", "cat"], "Vetoryl", "5, 10, 30, 60, 120 mg capsules", "Dog: 1–2 mg/kg PO once or twice daily with food", "q12–24h"],
+        "Insulin Glargine (Lantus) / ProZinc": [["dog", "cat"], "Lantus (U-100) / ProZinc (U-40)", "100 U/mL & 40 U/mL", "Cat: 0.25–0.5 U/kg SQ q12h | Dog (ProZinc): 0.5–1 U/kg SQ q12h", "q12h"],
+        "Famotidine (Pepcid)": [NON_FOOD, "Pepcid AC", "10, 20, 40 mg tabs; 10 mg/mL inj", "Dog/Cat: 0.5–1 mg/kg PO/SQ/slow IV every 12–24 hours", "q12–24h"],
+        "Pantoprazole": [NON_FOOD, "Protonix", "40 mg vial (4 mg/mL)", "1 mg/kg slow IV every 12–24 hours", "q12–24h"],
+        "Sucralfate (Carafate)": [NON_FOOD, "Carafate", "1 g tabs; 1 g/10 mL suspension", "Dog: 0.5–1 g PO q8h | Cat: 0.25 g PO q8–12h | Foal: 1–2 g PO q6–8h", "q8h"],
+        "Metoclopramide (Reglan)": [NON_FOOD, "Reglan", "5 mg/mL inj; 5, 10 mg tabs", "0.2–0.5 mg/kg SQ/IM/PO q8h (or 1–2 mg/kg/day IV CRI)", "q8h / CRI"],
+        "Ondansetron (Zofran)": [["dog", "cat"], "Zofran", "4, 8 mg tabs; 2 mg/mL inj", "0.5–1 mg/kg slow IV/SQ/PO every 8–12 hours", "q8–12h"],
+        "Apomorphine": [["dog"], "Apomorphine HCl", "6.25 mg subconjunctival tab; 3 mg/mL inj", "Dog: 0.03–0.04 mg/kg IV or 0.25 mg/kg subconjunctival", "Single emetic dose"],
+        "Itraconazole (Itrafungol)": [["dog", "cat", "horse", "chicken"], "Itrafungol / Sporanox", "10 mg/mL soln; 100 mg caps", "Cat: 5 mg/kg PO q24h (pulsed) | Dog: 5–10 mg/kg PO q24h", "q24h"],
+        "Fluconazole": [["dog", "cat", "horse", "chicken"], "Diflucan", "50–200 mg tabs; 10 & 40 mg/mL susp", "5–10 mg/kg PO every 12–24 hours", "q12–24h"],
+        "Terbinafine": [NON_FOOD, "Lamisil", "250 mg tablets", "Dog/Cat: 30–40 mg/kg PO once daily", "q24h"],
+        "Amphotericin B": [NON_FOOD, "Abelcet / Fungizone", "5 mg/mL lipid complex; 50 mg vial", "0.25–0.5 mg/kg (deoxycholate) or 1–3 mg/kg (lipid) IV 3x/week", "3 times weekly"],
+        "Milbemycin Oxime (Interceptor)": [["dog", "cat"], "Interceptor", "2.3, 5.75, 11.5, 23 mg tabs", "Dog: >= 0.5 mg/kg PO monthly | Cat: >= 2 mg/kg PO monthly", "q30d (monthly)"],
+        "Selamectin (Revolution)": [["dog", "cat"], "Revolution / Revolution Plus", "15–360 mg topical tubes", "Dog/Cat: >= 6 mg/kg applied topically between shoulder blades monthly", "q30d (monthly)", "SQ", "Topical Spot-On (Interscapular Skin)"],
+        "Fluralaner (Bravecto)": [["dog", "cat", "chicken"], "Bravecto / Exzolt", "112.5–1400 mg chews; 250 mg/mL topical", "Dog/Cat: 25–56 mg/kg q12wks | Chicken: 0.5 mg/kg PO q7d x 2", "Every 12 weeks"],
+        "Afoxolaner (NexGard)": [["dog"], "NexGard", "11.3–136 mg chewable tabs", "Dog: >= 2.5 mg/kg PO once monthly", "q30d (monthly)"],
+        "Sarolaner (Simparica)": [["dog"], "Simparica", "5–120 mg chewable tabs", "Dog: 2–4 mg/kg PO once monthly", "q30d (monthly)"],
+        "Fenbendazole (Panacur)": [ALL_SP, "Panacur / Safe-Guard", "100 mg/mL susp; 22.2% granules", "Dog/Cat: 50 mg/kg PO q24h x 3–5d | Livestock: 5–10 mg/kg PO", "q24h x 3–5d / Single"],
+        "Pyrantel Pamoate": [["dog", "cat", "horse", "pig"], "Nemex-2 / Strongid T", "50 mg/mL susp; 180 mg/mL paste", "Dog: 5–10 mg/kg PO | Cat: 20 mg/kg PO | Horse: 6.6 mg/kg PO", "Single dose (repeat 2–3 wks)"],
+        "Praziquantel (Droncit)": [["dog", "cat", "horse", "sheep"], "Droncit / Drontal", "23, 34 mg tabs; 56.8 mg/mL inj", "~5 mg/kg PO or SQ once", "Single dose"],
+        "Albendazole (Valbazen)": [["cow", "sheep"], "Valbazen", "113.6 mg/mL suspension", "Cattle: 10 mg/kg PO once | Sheep: 7.5 mg/kg PO once", "Single dose"],
+        "Levamisole": [["cow", "sheep", "pig"], "Prohibit / Levasole", "Soluble drench powder / bolus", "Cattle/Sheep: 7.5–8 mg/kg PO once | Swine: 8 mg/kg PO", "Single dose"],
+        "Moxidectin (Quest / ProHeart)": [["dog", "cat", "horse", "cow", "sheep"], "Quest / ProHeart / Cydectin", "2% gel; 3.4 & 10 mg/mL inj; 5 mg/mL pour-on", "Horse: 0.4 mg/kg PO | Dog: 0.17 mg/kg SQ q6mo | Cattle: 0.5 mg/kg topical", "Single / q6–12mo"],
+        "Doramectin (Dectomax)": [["cow", "pig"], "Dectomax", "10 mg/mL inj; 5 mg/mL pour-on", "Cattle: 0.2 mg/kg SQ/IM | Swine: 0.3 mg/kg IM", "Single dose"],
+        "Eprinomectin (Eprinex)": [["cow", "sheep"], "Eprinex / LongRange", "5 mg/mL pour-on; 50 mg/mL inj", "Cattle: 0.5 mg/kg (1 mL/10 kg) applied topically along backline", "Single dose", "SQ", "Topical Pour-On (Backline)"],
+        "Amprolium (Corid)": [["cow", "sheep", "pig", "chicken"], "Corid", "9.6% soln; 20% soluble powder", "Calves/Lambs: 10 mg/kg PO q24h x 5d | Poultry: 0.012%–0.024% in water", "q24h x 5–21d"],
+        "Monensin (Rumensin)": [["cow", "sheep", "chicken"], "Rumensin / Coban", "Medicated feed premix", "Fed continuously per FDA VFD/feed label (FATAL in horses)", "Continuous in feed"],
+        "Lasalocid (Bovatec)": [["cow", "sheep", "chicken"], "Bovatec / Avatec", "Medicated feed premix", "Fed per FDA medicated feed label (TOXIC to horses/dogs)", "Continuous in feed"],
+        "Calcium Borogluconate 23%": [["cow", "sheep"], "Cal-Nate 23%", "23% (230 mg/mL) solution", "Cattle (milk fever): 500 mL SLOW IV over 10–20 min with cardiac monitoring", "Single slow IV infusion"],
+        "Dextrose 50% Solution": [ALL_SP, "Dextrose 50% Injection", "500 mg/mL (50%) solution", "Small animal: 0.5–1 g/kg (diluted 1:2–1:4) slow IV | Cattle ketosis: 500 mL IV", "Single bolus / CRI"],
+        "Oxytocin": [["dog", "cat", "horse", "cow", "sheep", "pig"], "Pitocin", "20 USP units/mL", "Dog: 0.5–3 U | Cat: 0.25–1 U | Mare/Cow: 10–20 U | Sow: 5–20 U", "Single dose"],
+        "Dinoprost Tromethamine (Lutalyse)": [["horse", "cow", "sheep", "pig"], "Lutalyse", "5 & 12.5 mg/mL injectable", "Cattle: 25 mg IM | Mare: 5–10 mg IM | Sow: 10 mg IM", "Single dose"],
+        "Altrenogest (Regu-Mate)": [["horse", "pig"], "Regu-Mate / Matrix", "2.2 mg/mL (0.22%) oral oil", "Mare: 0.044 mg/kg PO q24h x 15d | Swine: 15–20 mg/head PO q24h x 14d", "q24h"],
+        "Atropine Sulfate": [["dog", "cat", "cow", "sheep", "pig"], "AtroJect", "0.54 & 15 mg/mL injectable", "Pre-anesthetic: 0.02–0.04 mg/kg IV/IM/SQ | OP toxicity: 0.2 mg/kg", "Single / titrate"],
+        "Epinephrine (1:1000)": [ALL_SP, "Adrenalin", "1 mg/mL (1:1,000)", "CPR (low-dose): 0.01 mg/kg IV/IO q3–5 min | Anaphylaxis: 0.01 mg/kg IM", "q3–5 min / Single IM"],
+        "Lidocaine 2% (Preservative-Free)": [["dog", "cat", "horse", "cow", "sheep", "pig"], "Xylocaine", "20 mg/mL (2%) PF", "Dog VTach: 2 mg/kg IV bolus, then 25–80 mcg/kg/min CRI", "Bolus + CRI"],
+        "Naloxone": [NON_FOOD, "Narcan", "0.4 & 1 mg/mL injectable", "0.01–0.04 mg/kg IV/IM/SQ titrated to reverse opioid respiratory depression", "Single titrated dose"],
+        "Atipamezole (Antisedan)": [["dog", "cat"], "Antisedan", "5 mg/mL injectable", "Equal volume to dexmedetomidine/medetomidine IM (NEVER IV)", "Single reversal dose"],
+        "Prednisolone Acetate 1% Ophthalmic": [NON_FOOD, "Pred Forte", "1% (10 mg/mL) susp", "1 drop into affected eye(s) every 6–12 hours (ONLY after negative fluorescein stain)", "q6–12h"],
+        "Ofloxacin 0.3% Ophthalmic": [NON_FOOD, "Ocuflox", "0.3% (3 mg/mL) soln", "1–2 drops into affected eye(s) every 6–8 hours", "q6–8h"],
+        "Tobramycin 0.3% Ophthalmic": [NON_FOOD, "Tobrex", "0.3% (3 mg/mL) soln", "1–2 drops into affected eye(s) every 6–8 hours", "q6–8h"],
+        "Cyclosporine 0.2% Ophthalmic (Optimmune)": [["dog"], "Optimmune", "0.2% (2 mg/g) ointment", "Apply 1/4-inch strip into affected eye(s) every 12 hours", "q12h"],
+        "Posaconazole / Orbifloxacin / Mometasone (Posatex)": [["dog"], "Posatex", "Otic suspension", "Dog (<30 lb: 4 drops; >=30 lb: 8 drops) into affected ear q24h x 7d", "q24h x 7 days"],
+        "Rabies Killed Virus Vaccine": [["dog", "cat", "horse", "cow", "sheep"], "Imrab 3 / Nobivac", "1 mL single-dose vial", "Dog/Cat: 1 mL SQ (right rear limb in cats) | Large animal: 2 mL IM/SQ", "1-yr or 3-yr booster"],
+        "FVRCP Intranasal Vaccine": [["cat"], "Felocell FVRCP", "0.5 mL mucosal dose", "Cat: 0.5 mL intranasally/conjunctivally", "Annual / Triennial"],
+        "IBR / PI3 / BRSV Intranasal (Inforce 3)": [["cow"], "Inforce 3", "2 mL intranasal dose", "Cattle: 2 mL total (1 mL per nostril)", "Single / annual"],
+        "Pirlimycin (Pirsue Intramammary)": [["cow"], "Pirsue", "50 mg / 10 mL syringe", "Lactating Dairy Cow: Infuse 1 syringe (50 mg) into infected quarter q24h x 2", "q24h x 2 doses", "IMM", "IMM - Intramammary (Teat Canal)"],
+        "Ceftiofur Hydrochloride (Spectramast LC)": [["cow"], "Spectramast LC", "125 mg / 10 mL syringe", "Lactating Dairy Cow: Infuse 1 syringe (125 mg) into infected quarter q24h x 2–8d", "q24h x 2–8 days", "IMM", "IMM - Intramammary (Teat Canal)"],
+        "Cloxacillin Benzathine (Dry-Clox)": [["cow"], "Dry-Clox", "500 mg / 10 mL syringe", "Dry Dairy Cow: Infuse 1 syringe (500 mg) into each quarter at dry-off", "Single dry-off infusion", "IMM", "IMM - Intramammary (Teat Canal)"]
+      };
+
+      let cleanTotal = 0;
+      Object.keys(speciesDatabase).forEach(spKey => {
+        const sp = speciesDatabase[spKey];
+        if (!sp || !Array.isArray(sp.medications)) return;
+
+        const seenNames = new Set();
+        const filtered = [];
+
+        sp.medications.forEach(med => {
+          const rawName = String(med.name || "").trim();
+          // Skip repetitive auto-cloned scenario rows
+          if (/—\s*(?:Acute \/ Emergency Exam Scenario|Chronic \/ Maintenance Study Case)$/i.test(rawName)) return;
+          if (seenNames.has(rawName)) return;
+
+          const rule = AUDIT_RULES[rawName];
+          if (rule) {
+            const [validSp, brand, strength, dose, freq, routeOv, routeFullOv, contraOv] = rule;
+            if (!validSp.includes(spKey)) return; // Remove species-inappropriate / unsafe drug
+
+            med.brandName = brand;
+            med.strength = strength;
+            med.dose = dose;
+            med.frequency = freq;
+            if (routeOv) med.route = routeOv;
+            if (routeFullOv) med.routeFull = routeFullOv;
+            if (contraOv) med.contraindicationSummary = contraOv;
+            if (rawName === "Ivermectin (High-Dose Demodex Protocol)") {
+              med.scenario = "300–600 mcg/kg PO q24h (High-Dose Demodex Protocol)";
+            }
+          }
+
+          seenNames.add(rawName);
+          filtered.push(med);
+        });
+
+        sp.medications = filtered;
+        cleanTotal += filtered.length;
+      });
+
+      // Refresh active deck if already initialized
+      if (typeof appState !== "undefined" && speciesDatabase[appState.species]) {
+        appState.deck = [...speciesDatabase[appState.species].medications];
+        appState.currentIndex = 0;
+      }
+
+      // Upgrade generatePro3DOrder() to use drug-specific realistic doses instead of generic presets
+      if (typeof generatePro3DOrder === "function") {
+        const origGenOrder = generatePro3DOrder;
+        window.generatePro3DOrder = function(med, speciesKey) {
+          const order = origGenOrder(med, speciesKey);
+          if (!order || !med) return order;
+
+          const name = String(med.name || "").toLowerCase();
+          const presets = [
+            { match: /buprenorphine/, doseMgKg: 0.02, concMgMl: 0.3, unit: "mg/kg" },
+            { match: /meloxicam/, doseMgKg: speciesKey === "cat" ? 0.2 : 0.1, concMgMl: 5, unit: "mg/kg" },
+            { match: /carprofen/, doseMgKg: 4.4, concMgMl: 50, unit: "mg/kg" },
+            { match: /enrofloxacin/, doseMgKg: speciesKey === "cat" ? 5 : 10, concMgMl: 22.7, unit: "mg/kg" },
+            { match: /cefovecin|convenia/, doseMgKg: 8, concMgMl: 80, unit: "mg/kg" },
+            { match: /tulathromycin|draxxin/, doseMgKg: 2.5, concMgMl: 100, unit: "mg/kg" },
+            { match: /flunixin|banamine/, doseMgKg: 1.1, concMgMl: 50, unit: "mg/kg" },
+            { match: /xylazine/, doseMgKg: ["cow", "sheep"].includes(speciesKey) ? 0.05 : 0.5, concMgMl: ["dog", "cat"].includes(speciesKey) ? 20 : 100, unit: "mg/kg" },
+            { match: /maropitant|cerenia/, doseMgKg: 1, concMgMl: 10, unit: "mg/kg" },
+            { match: /butorphanol/, doseMgKg: speciesKey === "horse" ? 0.05 : 0.2, concMgMl: 10, unit: "mg/kg" }
+          ];
+
+          const hit = presets.find(p => p.match.test(name));
+          if (hit && order.weightKg && order.mode === "liquid") {
+            const totalMg = +(order.weightKg * hit.doseMgKg).toFixed(2);
+            const targetMl = +(totalMg / hit.concMgMl).toFixed(2);
+            if (targetMl >= 0.05 && targetMl <= 30) {
+              order.doseMgKg = hit.doseMgKg;
+              order.concMgMl = hit.concMgMl;
+              order.totalMg = totalMg;
+              order.targetAmount = targetMl;
+              order.displayDose = `${hit.doseMgKg} ${hit.unit}`;
+              order.displayConc = `${hit.concMgMl} mg/mL`;
+            }
+          }
+          return order;
+        };
+      }
+
+      console.log(`VetDose 3D Formulary Synced: ${cleanTotal} clean drugs across ${Object.keys(speciesDatabase).length} species.`);
+    })();
     if (typeof renderAuthHeader === "function") renderAuthHeader();
     if (typeof initHeroShowcase === "function") initHeroShowcase();
   </script>
