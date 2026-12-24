@@ -9669,42 +9669,7 @@ prevSetLabMode(mode, btn);
             `Prescribed Dose: <strong>${spec.d} ${spec.du}</strong>`,
             `Available Vial / Product: <strong>${spec.c} ${spec.cu}</strong>`
           ];
-          order.formulaText = `${wt} kg × ${spec.d} ${spec.du} = ${totalDose} ${baseUnit} ÷ ${spec.c} ${baseUnit}/mL = <strong>${targetMl} mL</strong>`;
-          return order;
-        };
-      }
-        const origGenOrder = generatePro3DOrder;
-        window.generatePro3DOrder = function(med, speciesKey) {
-          const order = origGenOrder(med, speciesKey);
-          if (!order || !med) return order;
-
-          const name = String(med.name || "").toLowerCase();
-          const presets = [
-            { match: /buprenorphine/, doseMgKg: 0.02, concMgMl: 0.3, unit: "mg/kg" },
-            { match: /meloxicam/, doseMgKg: speciesKey === "cat" ? 0.2 : 0.1, concMgMl: 5, unit: "mg/kg" },
-            { match: /carprofen/, doseMgKg: 4.4, concMgMl: 50, unit: "mg/kg" },
-            { match: /enrofloxacin/, doseMgKg: speciesKey === "cat" ? 5 : 10, concMgMl: 22.7, unit: "mg/kg" },
-            { match: /cefovecin|convenia/, doseMgKg: 8, concMgMl: 80, unit: "mg/kg" },
-            { match: /tulathromycin|draxxin/, doseMgKg: 2.5, concMgMl: 100, unit: "mg/kg" },
-            { match: /flunixin|banamine/, doseMgKg: 1.1, concMgMl: 50, unit: "mg/kg" },
-            { match: /xylazine/, doseMgKg: ["cow", "sheep"].includes(speciesKey) ? 0.05 : 0.5, concMgMl: ["dog", "cat"].includes(speciesKey) ? 20 : 100, unit: "mg/kg" },
-            { match: /maropitant|cerenia/, doseMgKg: 1, concMgMl: 10, unit: "mg/kg" },
-            { match: /butorphanol/, doseMgKg: speciesKey === "horse" ? 0.05 : 0.2, concMgMl: 10, unit: "mg/kg" }
-          ];
-
-          const hit = presets.find(p => p.match.test(name));
-          if (hit && order.weightKg && order.mode === "liquid") {
-            const totalMg = +(order.weightKg * hit.doseMgKg).toFixed(2);
-            const targetMl = +(totalMg / hit.concMgMl).toFixed(2);
-            if (targetMl >= 0.05 && targetMl <= 30) {
-              order.doseMgKg = hit.doseMgKg;
-              order.concMgMl = hit.concMgMl;
-              order.totalMg = totalMg;
-              order.targetAmount = targetMl;
-              order.displayDose = `${hit.doseMgKg} ${hit.unit}`;
-              order.displayConc = `${hit.concMgMl} mg/mL`;
-            }
-          }
+order.formulaText = `${wt} kg × ${spec.d} ${spec.du} = ${totalDose} ${baseUnit} ÷ ${spec.c} ${baseUnit}/mL = <strong>${targetMl} mL</strong>`;
           return order;
         };
       }
