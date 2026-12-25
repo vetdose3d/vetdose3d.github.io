@@ -9950,25 +9950,63 @@ order.formulaText = `${wt} kg × ${spec.d} ${spec.du} = ${totalDose} ${baseUnit}
         "Marek's Disease Vaccine (HVT)": {"fixedTarget": 0.2, "fixedUnit": "mL", "labelDose": "0.2 mL SQ once at Day 1 (hatch)", "c": 1, "cu": "dose (0.2 mL)", "form": "fixed"}
       };
 
-// 1. Merge all 70 new species-verified medications into speciesDatabase[spKey].medications (deduplicated)
+// 1. Merge all 70 new medications + apply any master 454 enrichment & universal UI aliases
+      const cleanUrl = (u) => String(u || "").trim().replace(/^\[([^\]]+)\]\(([^)]+)\)$/, "$2").trim();
+      const applyAliases = (med) => {
+        const refVal = med.ref || med.references || med.source || "";
+        const urlVal = cleanUrl(med.refUrl || med.referenceUrl || med.url || "");
+        const warnVal = med.warn || med.warnings || med.contraindications || med.safety || "";
+        const intVal = med.interaction || med.interactions || "";
+        const brandVal = med.brand || med.brandName || "";
+        const freqVal = med.freq || med.frequency || "";
+        const classVal = med.class || med.drugClass || "";
+        return Object.assign(med, {
+          class: classVal, drugClass: classVal,
+          brand: brandVal, brandName: brandVal,
+          freq: freqVal, frequency: freqVal,
+          warn: warnVal, warnings: warnVal, contraindications: warnVal, safety: warnVal,
+          interaction: intVal, interactions: intVal,
+          ref: refVal, references: refVal, source: refVal,
+          refUrl: urlVal, referenceUrl: urlVal, url: urlVal
+        });
+      };
+
       if (typeof speciesDatabase === "object" && speciesDatabase !== null) {
         Object.entries(VETDOSE_70_ADDITIONS).forEach(([spKey, medList]) => {
           if (!speciesDatabase[spKey] || !Array.isArray(speciesDatabase[spKey].medications)) return;
           medList.forEach(med => {
-            const normalizedMed = { ...med, class: med.class || med.drugClass };
             const exists = speciesDatabase[spKey].medications.some(
-              existing => String(existing.name || "").trim().toLowerCase() === normalizedMed.name.trim().toLowerCase()
+              existing => String(existing.name || "").trim().toLowerCase() === med.name.trim().toLowerCase()
             );
-            if (!exists) speciesDatabase[spKey].medications.push(normalizedMed);
+            if (!exists) speciesDatabase[spKey].medications.push(applyAliases({ ...med }));
           });
         });
+
+        const masterMap = (typeof window !== "undefined" && window.VETDOSE_MASTER_454) || {};
+        Object.entries(speciesDatabase).forEach(([spKey, spObj]) => {
+          if (!Array.isArray(spObj?.medications)) return;
+          const spEnrich = masterMap[spKey] || {};
+          spObj.medications.forEach(med => {
+            const key = String(med.name || "").trim().toLowerCase();
+            if (spEnrich[key]) Object.assign(med, spEnrich[key]);
+            applyAliases(med);
+          });
+        });
+
         cleanTotal = Object.values(speciesDatabase).reduce(
           (sum, sp) => sum + (Array.isArray(sp?.medications) ? sp.medications.length : 0),
           0
         );
       }
 
-      // 2. Sync all 185 Pro 3D Workbench dosing profiles into PRO_DOSING_DB
+      // 2. Sync all 186 Pro 3D Workbench dosing profiles (454/454 coverage)
+      VETDOSE_PRO_DB_454["Enrofloxacin (Baytril 100)"] = {
+        d: 7.5, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq",
+        sp: {
+          cow: { d: 7.5, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq" },
+          pig: { d: 7.5, du: "mg/kg", c: 100, cu: "mg/mL", form: "liq" }
+        }
+      };
       if (typeof PRO_DOSING_DB === "object" && PRO_DOSING_DB !== null) {
         Object.assign(PRO_DOSING_DB, VETDOSE_PRO_DB_454);
       }
