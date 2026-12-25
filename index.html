@@ -9950,18 +9950,22 @@ order.formulaText = `${wt} kg × ${spec.d} ${spec.du} = ${totalDose} ${baseUnit}
         "Marek's Disease Vaccine (HVT)": {"fixedTarget": 0.2, "fixedUnit": "mL", "labelDose": "0.2 mL SQ once at Day 1 (hatch)", "c": 1, "cu": "dose (0.2 mL)", "form": "fixed"}
       };
 
-      // 1. Merge all 70 new species-verified medications into speciesDatabase (deduplicated)
+// 1. Merge all 70 new species-verified medications into speciesDatabase[spKey].medications (deduplicated)
       if (typeof speciesDatabase === "object" && speciesDatabase !== null) {
         Object.entries(VETDOSE_70_ADDITIONS).forEach(([spKey, medList]) => {
-          if (!Array.isArray(speciesDatabase[spKey])) speciesDatabase[spKey] = [];
+          if (!speciesDatabase[spKey] || !Array.isArray(speciesDatabase[spKey].medications)) return;
           medList.forEach(med => {
-            const exists = speciesDatabase[spKey].some(
-              existing => String(existing.name || "").trim().toLowerCase() === med.name.trim().toLowerCase()
+            const normalizedMed = { ...med, class: med.class || med.drugClass };
+            const exists = speciesDatabase[spKey].medications.some(
+              existing => String(existing.name || "").trim().toLowerCase() === normalizedMed.name.trim().toLowerCase()
             );
-            if (!exists) speciesDatabase[spKey].push(med);
+            if (!exists) speciesDatabase[spKey].medications.push(normalizedMed);
           });
         });
-        cleanTotal = Object.values(speciesDatabase).reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0), 0);
+        cleanTotal = Object.values(speciesDatabase).reduce(
+          (sum, sp) => sum + (Array.isArray(sp?.medications) ? sp.medications.length : 0),
+          0
+        );
       }
 
       // 2. Sync all 185 Pro 3D Workbench dosing profiles into PRO_DOSING_DB
